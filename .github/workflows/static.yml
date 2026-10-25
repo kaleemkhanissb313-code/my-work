@@ -29,6 +29,9 @@ jobs:
         run: npm run build
         env:
           VITE_BASE: /my-work/
+          # Cloud sync: without these the live site stores data only in each browser.
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       # Pages has no SPA rewrites: serve the app shell for deep links like /my-work/tasks.
       - run: cp dist/index.html dist/404.html
       - uses: actions/configure-pages@v5
