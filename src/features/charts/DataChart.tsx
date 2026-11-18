@@ -1,5 +1,6 @@
+import { useId } from 'react'
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
 import type { ChartType } from '@/types/models'
 import { tooltipStyle, useChartTheme } from './theme'
@@ -23,6 +24,7 @@ export interface DataChartProps {
 /** Shared Recharts renderer for user datasets and app-data reports. Colours follow the app theme. */
 export function DataChart({ type, data, xKey, yKeys, showLegend = true, showLabels = false, height = 300, valueFormatter, ariaLabel }: DataChartProps) {
   const t = useChartTheme()
+  const uid = `dc${useId().replace(/\W/g, '')}`
   const tt = tooltipStyle(t)
   const fmt = (v: unknown) => (typeof v === 'number' && valueFormatter ? valueFormatter(v) : String(v ?? ''))
   const axis = { stroke: t.muted, tick: { fill: t.muted, fontSize: 12 }, tickLine: false }
@@ -54,22 +56,26 @@ export function DataChart({ type, data, xKey, yKeys, showLegend = true, showLabe
     const tip = <Tooltip {...tt} formatter={(v) => fmt(v)} cursor={{ fill: t.line, fillOpacity: 0.3 }} />
     const legend = showLegend ? <Legend wrapperStyle={{ color: t.fg, fontSize: 12 }} /> : null
     const labels = (k: string) => (showLabels ? <LabelList dataKey={k} position="top" fill={t.fg} fontSize={11} formatter={(v: unknown) => fmt(v)} /> : null)
-    if (type === 'line') {
+    // Vertical gradients per series (inline SVG defs, so PNG/SVG export keeps them).
+    const gid = (i: number) => `${uid}-g${i}`
+    const gradients = (top: number, bottom: number) => (
+      <defs>{yKeys.map((k, i) => (
+        <linearGradient key={k} id={gid(i)} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color(i)} stopOpacity={top} /><stop offset="100%" stopColor={color(i)} stopOpacity={bottom} />
+        </linearGradient>
+      ))}</defs>
+    )
+    if (type === 'line' || type === 'area') {
+      const soft = type === 'line'
       chart = (
-        <LineChart {...common}>{grid}{x}{y}{tip}{legend}
-          {yKeys.map((k, i) => <Line key={k} type="monotone" dataKey={k} stroke={color(i)} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} connectNulls>{labels(k)}</Line>)}
-        </LineChart>
-      )
-    } else if (type === 'area') {
-      chart = (
-        <AreaChart {...common}>{grid}{x}{y}{tip}{legend}
-          {yKeys.map((k, i) => <Area key={k} type="monotone" dataKey={k} stroke={color(i)} fill={color(i)} fillOpacity={0.25} strokeWidth={2} isAnimationActive={false} connectNulls>{labels(k)}</Area>)}
+        <AreaChart {...common}>{gradients(soft ? 0.3 : 0.5, soft ? 0.02 : 0.05)}{grid}{x}{y}{tip}{legend}
+          {yKeys.map((k, i) => <Area key={k} type="monotone" dataKey={k} stroke={color(i)} fill={`url(#${gid(i)})`} strokeWidth={3} strokeLinecap="round" dot={soft ? { r: 3, strokeWidth: 2, fill: t.surface } : false} activeDot={{ r: 6, strokeWidth: 2, stroke: t.surface }} isAnimationActive={false} connectNulls>{labels(k)}</Area>)}
         </AreaChart>
       )
     } else {
       chart = (
-        <BarChart {...common}>{grid}{x}{y}{tip}{legend}
-          {yKeys.map((k, i) => <Bar key={k} dataKey={k} fill={color(i)} radius={[6, 6, 0, 0]} isAnimationActive={false}>{labels(k)}</Bar>)}
+        <BarChart {...common}>{gradients(1, 0.55)}{grid}{x}{y}{tip}{legend}
+          {yKeys.map((k, i) => <Bar key={k} dataKey={k} fill={`url(#${gid(i)})`} radius={[8, 8, 0, 0]} isAnimationActive={false}>{labels(k)}</Bar>)}
         </BarChart>
       )
     }

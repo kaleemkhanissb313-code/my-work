@@ -20,7 +20,7 @@ p{margin-top:56px;font:500 33px/1.4 I;color:#c9ced6}
 p b{color:${T};font-weight:600}
 </style></head><body>
 <div class="w"><span style="color:${T}">work</span><div class="c"><span>MY</span></div><span>work</span></div>
-<p>Private workspace for life, work, projects &amp; documents<br><b>+ GLAMIEX business manager — sales, payments &amp; reports</b></p>
+<p>Private workspace for life, work, projects &amp; documents</p>
 </body></html>`
 
 const browser = await chromium.launch()

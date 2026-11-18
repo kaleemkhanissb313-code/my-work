@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  ArrowLeftRight, BarChart3, Calculator, CalendarDays, Divide, FlaskConical, History, Percent, Ruler, Scale, Tag, Trash2,
+  ArrowLeftRight, BarChart3, Calculator, CalendarDays, Divide, FlaskConical, History, Landmark, Percent, Ruler, Scale, Tag, Trash2, TrendingUp, Users,
 } from 'lucide-react'
 import {
   addDays, addMonths, addWeeks, differenceInCalendarDays, differenceInMonths, format, intervalToDuration, isValid, setYear,
@@ -14,13 +14,14 @@ import { MathError, evaluate, formatResult, type AngleMode } from '@/lib/mathPar
 import {
   UNITS, convertUnit, discount, parseNumberList, percentChange, percentOf, roundTo, simplifyRatio, solveProportion, stats, whatPercent, type UnitCategory,
 } from '@/lib/numbers'
+import { breakEven, compoundInterest, loanEmi, roi, simpleInterest, splitBill } from '@/lib/finance'
 import { addWorkingDays, daysBetween, parseDate, toISODate, todayISO, workingDaysBetween } from '@/lib/dates'
 import { cn } from '@/lib/cn'
 import { copyText, loadPref, num, savePref } from '@/features/tools/clipboard'
 import { time12 } from '@/lib/time12'
 import { removeLastItem } from '@/lib/calcEdit'
 
-type TabId = 'standard' | 'scientific' | 'percentage' | 'discount' | 'ratio' | 'stats' | 'datetime' | 'units'
+type TabId = 'standard' | 'scientific' | 'percentage' | 'discount' | 'ratio' | 'stats' | 'datetime' | 'units' | 'finance'
 type Places = number | 'auto'
 
 /** Format a computed number for display using the chosen precision. */
@@ -59,6 +60,7 @@ export function CalculatorPage() {
         { id: 'stats', label: 'Statistics', icon: BarChart3 },
         { id: 'datetime', label: 'Date & time', icon: CalendarDays },
         { id: 'units', label: 'Units', icon: Ruler },
+        { id: 'finance', label: 'Finance', icon: Landmark },
       ]} />
       {(tab === 'standard' || tab === 'scientific') && <CalculatorTool key={tab} scientific={tab === 'scientific'} show={show} />}
       {tab === 'percentage' && <PercentageTool show={show} />}
@@ -67,6 +69,7 @@ export function CalculatorPage() {
       {tab === 'stats' && <StatsTool show={show} />}
       {tab === 'datetime' && <DateTimeTool show={show} />}
       {tab === 'units' && <UnitsTool show={show} />}
+      {tab === 'finance' && <FinanceTool show={show} />}
     </div>
   )
 }
@@ -286,6 +289,103 @@ function ResultRow({ label, value, strong }: { label: string; value: string; str
 const nums = (...v: string[]) => {
   const out = v.map(num)
   return out.every((x) => x != null) ? (out as number[]) : null
+}
+
+/* ============================== Finance ============================== */
+
+function FinanceTool({ show }: { show: (n: number) => string }) {
+  const [loan, setLoan] = useState({ amount: '500000', rate: '14', months: '24' })
+  const [intr, setIntr] = useState({ amount: '100000', rate: '10', years: '3', per: '12' })
+  const [be, setBe] = useState({ fixed: '50000', price: '1500', cost: '900' })
+  const [ro, setRo] = useState({ cost: '100000', gain: '135000' })
+  const [bill, setBill] = useState({ total: '4800', people: '4', tip: '10' })
+  const lv = nums(loan.amount, loan.rate, loan.months), iv = nums(intr.amount, intr.rate, intr.years, intr.per)
+  const bv = nums(be.fixed, be.price, be.cost), rv = nums(ro.cost, ro.gain), sv = nums(bill.total, bill.people, bill.tip || '0')
+  const L = lv ? loanEmi(lv[0], lv[1], lv[2]) : null
+  const S = iv ? simpleInterest(iv[0], iv[1], iv[2]) : null
+  const C = iv ? compoundInterest(iv[0], iv[1], iv[2], iv[3]) : null
+  const B = bv ? breakEven(bv[0], bv[1], bv[2]) : null
+  const R = rv ? roi(rv[0], rv[1]) : null
+  const P = sv ? splitBill(sv[0], sv[1], sv[2]) : null
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <Card>
+        <CardTitle icon={Landmark}>Loan / monthly instalment (EMI)</CardTitle>
+        <div className="grid grid-cols-3 gap-2">
+          <NumInput id="f1" label="Loan amount" value={loan.amount} onChange={(v) => setLoan({ ...loan, amount: v })} />
+          <NumInput id="f2" label="Yearly rate" suffix="%" value={loan.rate} onChange={(v) => setLoan({ ...loan, rate: v })} />
+          <NumInput id="f3" label="Months" value={loan.months} onChange={(v) => setLoan({ ...loan, months: v })} />
+        </div>
+        <div className="mt-3">
+          {lv && !L ? <p className="text-sm text-danger" role="alert">Enter an amount above 0, a rate of 0 or more, and whole months (1 or more).</p> : <>
+            <ResultRow strong label="Monthly instalment" value={L ? show(L.emi) : '—'} />
+            <ResultRow label="Total to repay" value={L ? show(L.total) : '—'} />
+            <ResultRow label="Total interest" value={L ? show(L.interest) : '—'} />
+          </>}
+        </div>
+      </Card>
+      <Card>
+        <CardTitle icon={TrendingUp}>Interest (simple &amp; compound)</CardTitle>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <NumInput id="i1" label="Amount" value={intr.amount} onChange={(v) => setIntr({ ...intr, amount: v })} />
+          <NumInput id="i2" label="Yearly rate" suffix="%" value={intr.rate} onChange={(v) => setIntr({ ...intr, rate: v })} />
+          <NumInput id="i3" label="Years" value={intr.years} onChange={(v) => setIntr({ ...intr, years: v })} />
+          <Field label="Compounded" htmlFor="i4"><Select id="i4" value={intr.per} onChange={(e) => setIntr({ ...intr, per: e.target.value })}><option value="1">Yearly</option><option value="4">Quarterly</option><option value="12">Monthly</option><option value="365">Daily</option></Select></Field>
+        </div>
+        <div className="mt-3">
+          {iv && !S ? <p className="text-sm text-danger" role="alert">Amount, rate and years cannot be negative.</p> : <>
+            <ResultRow label="Simple: interest" value={S ? show(S.interest) : '—'} />
+            <ResultRow label="Simple: final amount" value={S ? show(S.final) : '—'} />
+            <ResultRow label="Compound: interest" value={C ? show(C.interest) : '—'} />
+            <ResultRow strong label="Compound: final amount" value={C ? show(C.final) : '—'} />
+          </>}
+        </div>
+      </Card>
+      <Card>
+        <CardTitle icon={Scale}>Break-even point</CardTitle>
+        <div className="grid grid-cols-3 gap-2">
+          <NumInput id="b1" label="Fixed costs" value={be.fixed} hint="Rent, salaries…" onChange={(v) => setBe({ ...be, fixed: v })} />
+          <NumInput id="b2" label="Selling price" value={be.price} hint="Per unit" onChange={(v) => setBe({ ...be, price: v })} />
+          <NumInput id="b3" label="Cost per unit" value={be.cost} hint="Buying / making" onChange={(v) => setBe({ ...be, cost: v })} />
+        </div>
+        <div className="mt-3">
+          {bv && !B ? <p className="text-sm text-danger" role="alert">The selling price must be higher than the cost per unit, otherwise you never break even.</p> : <>
+            <ResultRow strong label="Units to sell" value={B ? String(B.units) : '—'} />
+            <ResultRow label="Profit per unit" value={B ? show(B.marginPerUnit) : '—'} />
+            <ResultRow label="Sales needed" value={B ? show(B.revenue) : '—'} />
+          </>}
+        </div>
+      </Card>
+      <Card>
+        <CardTitle icon={TrendingUp}>Return on investment (ROI)</CardTitle>
+        <div className="grid grid-cols-2 gap-2">
+          <NumInput id="o1" label="Money invested" value={ro.cost} onChange={(v) => setRo({ ...ro, cost: v })} />
+          <NumInput id="o2" label="Money back in total" value={ro.gain} onChange={(v) => setRo({ ...ro, gain: v })} />
+        </div>
+        <div className="mt-3">
+          {rv && !R ? <p className="text-sm text-danger" role="alert">Money invested must be above 0.</p> : <>
+            <ResultRow strong label="ROI" value={R ? `${show(R.roiPct)}%` : '—'} />
+            <ResultRow label={R && R.profit < 0 ? 'Loss' : 'Profit'} value={R ? show(Math.abs(R.profit)) : '—'} />
+          </>}
+        </div>
+      </Card>
+      <Card className="md:col-span-2">
+        <CardTitle icon={Users}>Split a bill</CardTitle>
+        <div className="grid grid-cols-3 gap-2 sm:max-w-xl">
+          <NumInput id="s1" label="Bill total" value={bill.total} onChange={(v) => setBill({ ...bill, total: v })} />
+          <NumInput id="s2" label="People" value={bill.people} onChange={(v) => setBill({ ...bill, people: v })} />
+          <NumInput id="s3" label="Tip" suffix="%" value={bill.tip} onChange={(v) => setBill({ ...bill, tip: v })} />
+        </div>
+        <div className="mt-3 sm:max-w-xl">
+          {sv && !P ? <p className="text-sm text-danger" role="alert">People must be a whole number, 1 or more.</p> : <>
+            <ResultRow strong label="Each person pays" value={P ? show(P.perPerson) : '—'} />
+            <ResultRow label="Tip" value={P ? show(P.tip) : '—'} />
+            <ResultRow label="Grand total" value={P ? show(P.grand) : '—'} />
+          </>}
+        </div>
+      </Card>
+    </div>
+  )
 }
 
 /* ============================== Percentage ============================== */

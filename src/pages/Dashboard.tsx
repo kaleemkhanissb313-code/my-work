@@ -6,7 +6,7 @@ import { addDays, format, startOfWeek } from 'date-fns'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   AlertTriangle, ArrowDown, ArrowUp, Banknote, Briefcase, Calculator, CalendarDays, CheckSquare, Eye, EyeOff, FileText, FolderKanban,
-  Heart, Home, Image, LayoutGrid, Link2, Pause, Play, ShieldCheck, Sparkles, Timer, Wand2, Wrench, Zap, BellRing, ChevronDown, ChevronRight, ChevronUp, Gem, NotebookPen, Sheet,
+  Heart, Home, Image, LayoutGrid, Link2, Pause, Play, ShieldCheck, Sparkles, Timer, Wand2, Wrench, Zap, BellRing, ChevronDown, ChevronRight, ChevronUp, NotebookPen, Sheet,
 } from 'lucide-react'
 import { db } from '@/lib/db'
 import { Badge, Button, Card, CardTitle, EmptyState, IconButton, Modal, Progress } from '@/components/ui'
@@ -441,7 +441,12 @@ export function Dashboard() {
       </motion.section>
 
       {isEmpty && (
-        <div className="mb-6"><EmptyState icon={Sparkles} title="Welcome to workMYwork">
+        <div className="mb-6"><EmptyState icon={Sparkles} title="Welcome to workMYwork"
+          action={<div className="flex flex-wrap justify-center gap-2">
+            <Button variant="primary" icon={Wand2} onClick={() => openQuickAdd()}>Add a task</Button>
+            <Link to="/documents" className="btn btn-soft h-10 px-4 text-sm">New document</Link>
+            <Link to="/projects" className="btn btn-soft h-10 px-4 text-sm">New project</Link>
+          </div>}>
           Your workspace is empty and everything you add is saved on this device. Start with a task, a document or a project<span className="hidden sm:inline"> — or press <span className="kbd">Ctrl K</span> to search and run commands</span>.
         </EmptyState></div>
       )}
@@ -513,7 +518,7 @@ const FIRST_WIDGETS = 6
 const SHORTCUTS: [string, string, typeof FileText, string][] = [
   ['/tasks', 'Tasks', CheckSquare, 'accent'], ['/documents', 'Docs', FileText, 'work'], ['/sheets', 'Sheets', Sheet, 'ok'],
   ['/notes', 'Notes', NotebookPen, 'life'], ['/calendar', 'Calendar', CalendarDays, 'home'], ['/links', 'Links', Link2, 'accent2'],
-  ['/finance', 'Finance', Banknote, 'secure'], ['/glamiex', 'GLAMIEX', Gem, 'life'],
+  ['/finance', 'Finance', Banknote, 'secure'],
 ]
 
 /** Category colour for each dashboard card (a theme token name; works in light and dark). */

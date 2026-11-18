@@ -32,9 +32,12 @@ describe('per-account local data', () => {
 
 describe('feature catalogue matches the database', () => {
   const sql = readFileSync('supabase/migrations/20261025000001_access_control.sql', 'utf8')
-  it('has exactly the features seeded in public.app_features', () => {
-    const seeded = [...sql.slice(sql.indexOf('insert into public.app_features'), sql.indexOf('on conflict (key)')).matchAll(/\('([a-z]+)', '/g)].map((m) => m[1]).sort()
-    expect(FEATURES.map((f) => f.key).sort()).toEqual(seeded)
+  const removedSql = readFileSync('supabase/migrations/20261118000001_remove_business_module.sql', 'utf8')
+  it('has exactly the features present in public.app_features', () => {
+    const seeded = [...sql.slice(sql.indexOf('insert into public.app_features'), sql.indexOf('on conflict (key)')).matchAll(/\('([a-z]+)', '/g)].map((m) => m[1])
+    // Later migrations may retire a feature; those keys are gone from the table too.
+    const removed = [...removedSql.matchAll(/delete from public\.app_features where key = '([a-z]+)'/g)].map((m) => m[1])
+    expect(FEATURES.map((f) => f.key).sort()).toEqual(seeded.filter((k) => !removed.includes(k)).sort())
   })
   it('uses the same shareable tables as public.create_share', () => {
     expect(sql).toContain(`p_table not in (${SHAREABLE.map((s) => `'${s.table}'`).join(', ')})`)
@@ -42,7 +45,7 @@ describe('feature catalogue matches the database', () => {
   it('maps pages and records to the right feature', () => {
     expect(featureForPath('/life/foods')).toBe('foods')
     expect(featureForPath('/life/goals')).toBe('life')
-    expect(featureForPath('/glamiex/names')).toBe('glamiex')
+    expect(featureForPath('/business/names')).toBeNull() // retired module: no page, no feature
     expect(featureForPath('/calculator')).toBe('tools')
     expect(featureForPath('/')).toBeNull()
     expect(featureForPath('/access')).toBeNull()

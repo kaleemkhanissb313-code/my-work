@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Eye, EyeOff, Lock } from 'lucide-react'
 
-/** Reusable password screen (site entry, GLAMIEX). Renders nothing behind it until unlocked. */
+/** Reusable password screen (site entry). Renders nothing behind it until unlocked. */
 export function PasswordGate({ unlocked: initial, verify, title, subtitle, children, fullScreen }: {
   unlocked: boolean; verify: (password: string) => Promise<boolean>; title: string; subtitle: string; children: ReactNode; fullScreen?: boolean
 }) {

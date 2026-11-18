@@ -8,3 +8,8 @@ coverage
 playwright-report
 test-results
 src-tauri/target
+
+# Local env backups and generated exports
+.env.local.bak
+*.env.bak
+exports/

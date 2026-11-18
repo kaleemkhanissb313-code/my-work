@@ -200,7 +200,7 @@ export interface RunningTimer {
   createdAt: number
 }
 
-export type AccentName = 'teal' | 'violet' | 'sunset' | 'gold' | 'custom'
+export type AccentName = 'teal' | 'violet' | 'sunset' | 'gold' | 'forest' | 'custom'
 
 export interface Settings {
   theme: 'dark' | 'light' | 'system'
@@ -210,6 +210,8 @@ export interface Settings {
   /** App background: default glow, a solid color, or a CSS gradient. */
   background: { kind: 'default' | 'solid' | 'gradient'; value: string }
   reduceMotion: boolean
+  /** How much each section shows: beginner = essentials + guidance, intermediate = everyday options, advanced = everything. */
+  level: 'beginner' | 'intermediate' | 'advanced'
   displayName: string
   hiddenModules: string[]
   dashboardWidgets: { id: string; visible: boolean }[]

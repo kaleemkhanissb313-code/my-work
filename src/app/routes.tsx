@@ -1,6 +1,5 @@
 import { lazy } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router'
-import { GlamiexLock } from '@/features/glamiex/GlamiexLock'
 import { SiteLock } from '@/features/security/siteLock'
 import { AppShell } from './AppShell'
 import { RouteError } from './RouteError'
@@ -36,7 +35,6 @@ const VaultPage = p(() => import('@/pages/security/VaultPage'), 'VaultPage')
 const TrashPage = p(() => import('@/pages/TrashPage'), 'TrashPage')
 const SettingsPage = p(() => import('@/pages/SettingsPage'), 'SettingsPage')
 const AuthPage = p(() => import('@/pages/AuthPage'), 'AuthPage')
-const GlamiexPage = p(() => import('@/pages/glamiex/GlamiexPage'), 'GlamiexPage')
 const StudioPage = p(() => import('@/pages/studio/StudioPage'), 'StudioPage')
 const AccessPage = p(() => import('@/pages/AccessPage'), 'AccessPage')
 const PrivacyPage = p(() => import('@/pages/PrivacyPage'), 'PrivacyPage')
@@ -83,7 +81,6 @@ export const router = createBrowserRouter([
       { path: 'trash', element: <TrashPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'auth', element: <AuthPage /> },
-      { path: 'glamiex/:section?/:id?', element: <GlamiexLock><GlamiexPage /></GlamiexLock> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

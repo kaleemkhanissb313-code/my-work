@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: 'workMYwork — Basic to Advanced',
         short_name: 'workMYwork',
-        description: 'Private all-in-one workspace for life, work, projects and documents, plus GLAMIEX business tools.',
+        description: 'Private all-in-one workspace for life, work, projects and documents.',
         theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'standalone',

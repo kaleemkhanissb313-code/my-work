@@ -5,6 +5,7 @@ import { Button, EmptyState, Spinner } from '@/components/ui'
 import { toast } from '@/components/feedback'
 import { cloudConfigured } from '@/services/supabase'
 import { authState } from '@/services/auth'
+import { useMfa } from '@/services/mfa'
 import { can, isAdmin, useAccess } from '@/services/access'
 import { accessApi, type AccessRequest } from '@/services/accessApi'
 import { featureForPath, featureLabel, type FeatureKey } from './features'
@@ -20,8 +21,17 @@ export function AccessGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const { session, ready } = authState.use()
   const access = useAccess()
+  const mfa = useMfa()
   if (!cloudConfigured || PUBLIC.some((r) => r.test(pathname))) return <>{children}</>
   if (!ready || (session && access.loading)) return <Spinner label="Checking access" />
+  // Password accepted but the 2FA code was never entered: the session is only half-authenticated, and the
+  // database refuses the business tables in this state. Say so rather than showing empty pages.
+  if (session && mfa.challengeNeeded) return (
+    <EmptyState icon={ShieldAlert} title="Finish signing in"
+      action={<Link to="/auth" className="btn btn-3d h-10 px-4 text-sm">Enter your code</Link>}>
+      This account uses two-factor authentication and the code has not been entered yet, so your data stays locked.
+    </EmptyState>
+  )
   if (!session) return (
     <EmptyState icon={LogIn} title="Sign in to continue" action={<Link to={`/auth?next=${encodeURIComponent(pathname)}`} className="btn btn-3d h-10 px-4 text-sm"><LogIn className="h-4 w-4" aria-hidden />Sign in</Link>}>
       Your workspace is private. Sign in with your account to open it.

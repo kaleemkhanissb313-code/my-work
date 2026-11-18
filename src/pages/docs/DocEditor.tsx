@@ -33,8 +33,15 @@ import { AI_TASKS, AiUnavailableError, parseList, runAi, type AiTask } from '@/s
 import { trackRecent } from '@/services/recents'
 import { ColorPicker, docPath } from '@/features/docs/shared'
 import { cn } from '@/lib/cn'
+import { atLeast, useLevel } from '@/lib/level'
 import type { Area, Doc } from '@/types/models'
 import { escapeHtml } from '@/lib/html'
+import { DrawingNode } from '@/features/docs/draw/extension'
+import { DrawEditor, type DrawingValue } from '@/features/docs/draw/DrawEditor'
+import { DrawingBar, InsertMenu } from '@/features/docs/draw/InsertMenu'
+import { inlineDrawingsAsPng } from '@/features/docs/draw/export'
+import { parseObjects } from '@/features/docs/draw/model'
+import type { Initial } from '@/features/docs/draw/catalog'
 
 const AUTOSAVE_MS = 800
 const AREAS: Area[] = ['personal', 'work', 'home', 'life']
@@ -81,6 +88,8 @@ type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error'
 
 function DocEditorInner({ id }: { id: string }) {
   const navigate = useNavigate()
+  const level = useLevel() // Experience level: beginner hides the outline and AI panel; advanced adds block/heading counts
+  const mid = atLeast(level, 'intermediate'), adv = atLeast(level, 'advanced')
   const { pathname } = useLocation()
   const doc = useLiveQuery(async () => (await db.docs.get(id)) ?? null, [id])
   const projects = useLiveQuery(() => db.projects.filter((p) => !p.deletedAt && !p.archived).toArray(), [])
@@ -96,6 +105,9 @@ function DocEditorInner({ id }: { id: string }) {
   const [showMeta, setShowMeta] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1024)
   const [focus, setFocus] = useState(false)
   const [imageOpen, setImageOpen] = useState(false)
+  // Shapes & drawing editor: `pos` is the document position of the drawing being edited (null = inserting a new one).
+  const [draw, setDraw] = useState<{ initial: Initial; pos: number | null; value: DrawingValue | null; n: number } | null>(null)
+  const openDrawRef = useRef<(pos: number) => void>(() => undefined)
 
   // Latest unsaved values live in refs so timers / unmount flush see them without re-binding.
   const latest = useRef({ title: '', description: '', content: '' })
@@ -147,11 +159,15 @@ function DocEditorInner({ id }: { id: string }) {
       TableKit.configure({ table: { resizable: true } }),
       TaskList, TaskItem.configure({ nested: true }),
       Image.configure({ allowBase64: true, HTMLAttributes: { loading: 'lazy' } }),
+      DrawingNode,
       Placeholder.configure({ placeholder: 'Start writing…' }),
     ],
     content: '',
     shouldRerenderOnTransaction: true,
-    editorProps: { attributes: { class: 'prose-editor', 'aria-label': 'Document content', role: 'textbox', 'aria-multiline': 'true' } },
+    editorProps: {
+      attributes: { class: 'prose-editor', 'aria-label': 'Document content', role: 'textbox', 'aria-multiline': 'true' },
+      handleDoubleClickOn: (_view, _pos, node, nodePos) => { if (node.type.name === 'drawing') { openDrawRef.current(nodePos); return true } return false },
+    },
     onUpdate: ({ editor: ed }) => {
       if (!loaded.current) return
       latest.current.content = ed.getHTML()
@@ -219,6 +235,22 @@ function DocEditorInner({ id }: { id: string }) {
   }
   const discardDraft = () => { clearDraft(id); setDraftOffer(null) }
 
+  openDrawRef.current = (pos: number) => {
+    const node = editor?.state.doc.nodeAt(pos)
+    if (!editor || node?.type.name !== 'drawing') return
+    const a = node.attrs as { objects: string; w: number; h: number; bg: string }
+    setDraw({ initial: { cat: 'select' }, pos, value: { objects: parseObjects(a.objects), w: a.w, h: a.h, bg: a.bg }, n: Date.now() })
+  }
+  const finishDraw = (v: DrawingValue) => {
+    if (!editor || !draw) return
+    const attrs = { objects: JSON.stringify(v.objects), w: v.w, h: v.h, bg: v.bg }
+    const node = draw.pos !== null ? editor.state.doc.nodeAt(draw.pos) : null
+    if (draw.pos !== null && node?.type.name === 'drawing') editor.view.dispatch(editor.state.tr.setNodeMarkup(draw.pos, undefined, { ...node.attrs, ...attrs }))
+    else editor.chain().focus().insertContent({ type: 'drawing', attrs: { ...attrs, align: 'left', scale: 1 } }).run()
+    setDraw(null)
+    toast(draw.pos !== null ? 'Drawing updated' : 'Drawing inserted', 'success')
+  }
+
   const plainText = editor ? editor.getText({ blockSeparator: '\n\n' }) : ''
   const stats = useMemo(() => textStats(plainText), [plainText])
 
@@ -275,7 +307,7 @@ function DocEditorInner({ id }: { id: string }) {
           <ExportMenu onMarkdown={() => downloadText(htmlToMarkdown(currentHtml()), `${fileBase(exportTitle)}.md`, 'text/markdown;charset=utf-8')}
             onText={() => downloadText(htmlToText(currentHtml()), `${fileBase(exportTitle)}.txt`)}
             onPrint={() => printHtml(exportTitle, currentHtml())}
-            onWord={() => downloadText(standaloneHtml(exportTitle, currentHtml()), `${fileBase(exportTitle)}.doc`, 'application/msword')} />
+            onWord={() => void inlineDrawingsAsPng(currentHtml()).catch(() => currentHtml()).then((h) => downloadText(standaloneHtml(exportTitle, h), `${fileBase(exportTitle)}.doc`, 'application/msword'))} />
           <IconButton icon={Copy} label="Duplicate" onClick={() => void doDuplicate()} />
           {!doc.isTemplate && <IconButton icon={BookTemplate} label="Save as template" onClick={doTemplate} />}
           <IconButton icon={Trash2} label="Move to trash" onClick={() => void doTrash()} />
@@ -299,16 +331,17 @@ function DocEditorInner({ id }: { id: string }) {
             className="border-transparent bg-transparent px-1 text-2xl font-bold shadow-none focus:border-line sm:text-3xl" />
           <Input aria-label="Description" value={description} onChange={(e) => onDescription(e.target.value)} placeholder="Add a short description…" maxLength={500}
             className="border-transparent bg-transparent px-1 text-muted shadow-none focus:border-line" />
-          <Toolbar editor={editor} onLink={() => setLinkOpen(true)} onImage={() => setImageOpen(true)} />
+          <Toolbar editor={editor} onLink={() => setLinkOpen(true)} onImage={() => setImageOpen(true)}
+            onInsert={(initial) => setDraw({ initial, pos: null, value: null, n: Date.now() })} onEditDrawing={(pos) => openDrawRef.current(pos)} />
           <div className="card min-h-[50vh] px-3 py-4 sm:p-6 lg:px-10">
             <EditorContent editor={editor} />
           </div>
-          <p className="text-xs text-muted" aria-live="polite">{stats.words.toLocaleString()} words · {stats.characters.toLocaleString()} characters · ~{Math.max(1, Math.round(stats.readingMinutes))} min read</p>
+          <p className="text-xs text-muted" aria-live="polite">{stats.words.toLocaleString()} words · {stats.characters.toLocaleString()} characters · ~{Math.max(1, Math.round(stats.readingMinutes))} min read{adv && editor && ` · ${editor.state.doc.childCount} blocks · ${(plainText.match(/[.!?]+(\s|$)/g) ?? []).length} sentences`}</p>
         </div>
 
         {showMeta && (
           <aside className="space-y-4" aria-label="Document details">
-            <Outline editor={editor} />
+            {mid && <Outline editor={editor} />}
             <Card>
               <CardTitle icon={Tags}>Details</CardTitle>
               <div className="space-y-3">
@@ -340,13 +373,14 @@ function DocEditorInner({ id }: { id: string }) {
                 </dl>
               </div>
             </Card>
-            <AiPanel getText={() => htmlToText(currentHtml())} editor={editor} existingTags={doc.tags} onAddTags={(tags) => meta({ tags })} />
+            {mid && <AiPanel getText={() => htmlToText(currentHtml())} editor={editor} existingTags={doc.tags} onAddTags={(tags) => meta({ tags })} />}
           </aside>
         )}
       </div>
 
       <LinkModal open={linkOpen} editor={editor} onClose={() => setLinkOpen(false)} />
       <ImageModal open={imageOpen} editor={editor} onClose={() => setImageOpen(false)} />
+      {draw && <DrawEditor key={draw.n} initial={draw.initial} value={draw.value} onCancel={() => setDraw(null)} onDone={finishDraw} />}
 
       <Modal open={blocker.state === 'blocked'} onClose={() => blocker.reset?.()} title="Unsaved changes"
         footer={<>
@@ -407,9 +441,11 @@ function ExportMenu({ onMarkdown, onText, onPrint, onWord }: { onMarkdown: () =>
 const FONTS = [['', 'Default'], ['Inter, system-ui, sans-serif', 'Sans'], ['Georgia, serif', 'Serif'], ['ui-monospace, monospace', 'Mono'], ['"Plus Jakarta Sans Variable", sans-serif', 'Display']] as const
 const SIZES = ['12px', '14px', '15px', '16px', '18px', '20px', '24px', '30px', '36px']
 
-function Toolbar({ editor, onLink, onImage }: { editor: Editor | null; onLink: () => void; onImage: () => void }) {
+function Toolbar({ editor, onLink, onImage, onInsert, onEditDrawing }: { editor: Editor | null; onLink: () => void; onImage: () => void; onInsert: (i: Initial) => void; onEditDrawing: (pos: number) => void }) {
+  // Experience level (Settings): beginner = the everyday formatting buttons; intermediate/advanced = the full toolbar (unchanged). Hook sits above the early return.
+  const mid = atLeast(useLevel(), 'intermediate')
   if (!editor) return null
-  const btn = (label: string, Icon: typeof Bold, active: boolean, run: () => void, disabled = false) => (
+  const btn =(label: string, Icon: typeof Bold, active: boolean, run: () => void, disabled = false) => (
     <IconButton key={label} icon={Icon} label={label} active={active} disabled={disabled} onClick={run} className={cn('h-9 w-9 shrink-0', active && 'bg-raised')} />
   )
   const c = () => editor.chain().focus()
@@ -424,6 +460,11 @@ function Toolbar({ editor, onLink, onImage }: { editor: Editor | null; onLink: (
   ]
   return (
     <div className="sticky top-2 z-20 space-y-1">
+      {/* Insert row sits outside the scrolling toolbar so its menu is never clipped */}
+      <div role="toolbar" aria-label="Insert" className="card flex flex-wrap items-center gap-1 p-1.5">
+        <InsertMenu onPick={onInsert} />
+        <DrawingBar editor={editor} onEdit={onEditDrawing} />
+      </div>
       {/* One scrollable row on phones; wraps on larger screens */}
       <div role="toolbar" aria-label="Formatting" className="card flex items-center gap-0.5 overflow-x-auto p-1.5 sm:flex-wrap" style={{ scrollbarWidth: 'thin' }}>
         {btn('Undo (Ctrl+Z)', Undo2, false, () => c().undo().run(), !editor.can().undo())}
@@ -435,39 +476,41 @@ function Toolbar({ editor, onLink, onImage }: { editor: Editor | null; onLink: (
         }}>
           <option value="p">Normal text</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option>
         </Select>
-        <Select aria-label="Font" className="h-9 w-[92px] shrink-0 px-2 text-xs" value={ts.fontFamily ?? ''} onChange={(e) => (e.target.value ? c().setFontFamily(e.target.value).run() : c().unsetFontFamily().run())}>
+        {mid && <><Select aria-label="Font" className="h-9 w-[92px] shrink-0 px-2 text-xs" value={ts.fontFamily ?? ''} onChange={(e) => (e.target.value ? c().setFontFamily(e.target.value).run() : c().unsetFontFamily().run())}>
           {FONTS.map(([v, l]) => <option key={l} value={v}>{l}</option>)}
         </Select>
         <Select aria-label="Font size" className="h-9 w-[74px] shrink-0 px-2 text-xs" value={ts.fontSize ?? ''} onChange={(e) => (e.target.value ? c().setFontSize(e.target.value).run() : c().unsetFontSize().run())}>
           <option value="">Size</option>{SIZES.map((x) => <option key={x} value={x}>{parseInt(x)}</option>)}
-        </Select>
+        </Select></>}
         {sep('s1')}
         {btn('Bold (Ctrl+B)', Bold, editor.isActive('bold'), () => c().toggleBold().run())}
         {btn('Italic (Ctrl+I)', Italic, editor.isActive('italic'), () => c().toggleItalic().run())}
         {btn('Underline (Ctrl+U)', UnderlineIcon, editor.isActive('underline'), () => c().toggleUnderline().run())}
-        {btn('Strikethrough', Strikethrough, editor.isActive('strike'), () => c().toggleStrike().run())}
+        {mid && btn('Strikethrough', Strikethrough, editor.isActive('strike'), () => c().toggleStrike().run())}
         <span className="shrink-0"><SwatchPicker label="Text color" icon={<Type className="h-4 w-4" aria-hidden />} value={ts.color} onChange={(col) => (col ? c().setColor(col).run() : c().unsetColor().run())} /></span>
-        <span className="shrink-0"><SwatchPicker label="Highlight color" icon={<Highlighter className="h-4 w-4" aria-hidden />} value={editor.getAttributes('highlight').color as string | undefined} onChange={(col) => (col ? c().setHighlight({ color: col }).run() : c().unsetHighlight().run())} /></span>
+        {mid && <span className="shrink-0"><SwatchPicker label="Highlight color" icon={<Highlighter className="h-4 w-4" aria-hidden />} value={editor.getAttributes('highlight').color as string | undefined} onChange={(col) => (col ? c().setHighlight({ color: col }).run() : c().unsetHighlight().run())} /></span>}
         {btn('Link', Link2, editor.isActive('link'), onLink)}
         {btn('Insert image', ImagePlus, false, onImage)}
         {sep('s2')}
         {btn('Align left', AlignLeft, editor.isActive({ textAlign: 'left' }), () => c().setTextAlign('left').run())}
         {btn('Align center', AlignCenter, editor.isActive({ textAlign: 'center' }), () => c().setTextAlign('center').run())}
         {btn('Align right', AlignRight, editor.isActive({ textAlign: 'right' }), () => c().setTextAlign('right').run())}
-        {btn('Justify', AlignJustify, editor.isActive({ textAlign: 'justify' }), () => c().setTextAlign('justify').run())}
+        {mid && btn('Justify', AlignJustify, editor.isActive({ textAlign: 'justify' }), () => c().setTextAlign('justify').run())}
         {sep('s3')}
-        {btn('Checklist', ListChecks, editor.isActive('taskList'), () => c().toggleTaskList().run())}
+        {mid && btn('Checklist', ListChecks, editor.isActive('taskList'), () => c().toggleTaskList().run())}
         {btn('Bullet list', List, editor.isActive('bulletList'), () => c().toggleBulletList().run())}
         {btn('Numbered list', ListOrdered, editor.isActive('orderedList'), () => c().toggleOrderedList().run())}
-        {btn('Quote', Quote, editor.isActive('blockquote'), () => c().toggleBlockquote().run())}
-        {btn('Code block', SquareCode, editor.isActive('codeBlock'), () => c().toggleCodeBlock().run())}
-        {btn('Inline code', Code, editor.isActive('code'), () => c().toggleCode().run())}
-        {btn('Subscript', SubIcon, editor.isActive('subscript'), () => c().toggleSubscript().run())}
-        {btn('Superscript', SupIcon, editor.isActive('superscript'), () => c().toggleSuperscript().run())}
+        {mid && <>
+          {btn('Quote', Quote, editor.isActive('blockquote'), () => c().toggleBlockquote().run())}
+          {btn('Code block', SquareCode, editor.isActive('codeBlock'), () => c().toggleCodeBlock().run())}
+          {btn('Inline code', Code, editor.isActive('code'), () => c().toggleCode().run())}
+          {btn('Subscript', SubIcon, editor.isActive('subscript'), () => c().toggleSubscript().run())}
+          {btn('Superscript', SupIcon, editor.isActive('superscript'), () => c().toggleSuperscript().run())}
+        </>}
         {btn('Insert table', TableIcon, inTable, () => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), inTable)}
         {btn('Horizontal line', Minus, false, () => c().setHorizontalRule().run())}
-        {btn('Clear formatting', RemoveFormatting, false, () => c().unsetAllMarks().clearNodes().run())}
-        {btn('Paragraph', Pilcrow, editor.isActive('paragraph'), () => c().setParagraph().run())}
+        {mid && btn('Clear formatting', RemoveFormatting, false, () => c().unsetAllMarks().clearNodes().run())}
+        {mid && btn('Paragraph', Pilcrow, editor.isActive('paragraph'), () => c().setParagraph().run())}
       </div>
       {inTable && (
         <div role="toolbar" aria-label="Table" className="card flex items-center gap-1 overflow-x-auto p-1 text-xs" style={{ scrollbarWidth: 'thin' }}>

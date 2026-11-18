@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   customAccent: '#0f766e',
   background: { kind: 'default', value: '' },
   reduceMotion: false,
+  level: 'intermediate',
   displayName: '',
   hiddenModules: [],
   dashboardWidgets: DASHBOARD_WIDGETS.map((w) => ({ id: w.id, visible: true })),
@@ -54,6 +55,7 @@ export const ACCENTS: { id: Exclude<Settings['accent'], 'custom'>; label: string
   { id: 'violet', label: 'Royal violet', swatch: ['#6d28d9', '#1d4ed8'] },
   { id: 'sunset', label: 'Sunset', swatch: ['#c2410c', '#be185d'] },
   { id: 'gold', label: 'Gold', swatch: ['#b45309', '#a16207'] },
+  { id: 'forest', label: 'Forest & gold', swatch: ['#0e6245', '#d4af37'] },
 ]
 
 /** Apply theme + accent to <html>. Used before first paint and whenever settings change. */
