@@ -6,9 +6,9 @@ import { addDays, format, startOfWeek } from 'date-fns'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   AlertTriangle, ArrowDown, ArrowUp, Banknote, Briefcase, Calculator, CalendarDays, CheckSquare, Eye, EyeOff, FileText, FolderKanban,
-  Heart, Home, Image, LayoutGrid, Link2, Pause, Play, ShieldCheck, Sparkles, Timer, Wand2, Wrench, Zap, BellRing, ChevronDown, ChevronRight, ChevronUp, NotebookPen, Sheet,
+  Heart, Home, Image, LayoutGrid, Link2, Pause, Play, ShieldCheck, Sparkles, Timer, Wand2, Wrench, Zap, BellRing, ChevronDown, ChevronRight, ChevronUp, NotebookPen, Sheet, Cloud, CloudOff,
 } from 'lucide-react'
-import { db } from '@/lib/db'
+import { db, entityTables } from '@/lib/db'
 import { Badge, Button, Card, CardTitle, EmptyState, IconButton, Modal, Progress } from '@/components/ui'
 import { DASHBOARD_WIDGETS, updateSettings, useSettings } from '@/services/settings'
 import { tasksRepo } from '@/services/repo'
@@ -20,6 +20,7 @@ import { elapsedMs, pause, start } from '@/lib/timer'
 import { evaluate, formatResult, MathError } from '@/lib/mathParser'
 import { AREA_LABEL, PRIORITY_TONE, money } from '@/lib/format'
 import { cloudConfigured } from '@/services/supabase'
+import { syncState } from '@/services/sync'
 import { authState } from '@/services/auth'
 import { vaultState } from '@/services/vault'
 import { cn } from '@/lib/cn'
@@ -339,13 +340,67 @@ function SecurityWidget() {
   )
 }
 
+/**
+ * Where this workspace's data actually lives. Deliberately blunt when there is no cloud: the whole
+ * point of the card is that "saved" and "safe on another device" are not the same thing.
+ */
+function SyncWidget() {
+  const { session } = authState.use()
+  const sync = syncState.use()
+  const stored = useLiveQuery(async () => {
+    let total = 0, pending = 0
+    for (const name of entityTables) {
+      const rows = await db.table(name).toArray() as { deletedAt: number | null; syncedAt?: number | null }[]
+      for (const r of rows) {
+        if (r.deletedAt) continue
+        total++
+        if (r.syncedAt == null) pending++
+      }
+    }
+    return { total, pending }
+  }, [])
+  const last = useLiveQuery(() => db.kv.get('sync.lastSyncAt').then((r) => r?.value as number | undefined), [])
+  const lastSyncAt = sync.lastSyncAt ?? last ?? null
+
+  const state = !cloudConfigured ? 'local' : !session ? 'signedout' : sync.running ? 'syncing' : sync.error ? 'error' : 'synced'
+  const tone = { local: 'bg-warn', signedout: 'bg-warn', syncing: 'bg-accent', error: 'bg-danger', synced: 'bg-ok' }[state]
+  const label = {
+    local: 'This device only — no cloud configured',
+    signedout: 'Not signed in — changes stay on this device',
+    syncing: 'Syncing…',
+    error: sync.error ?? 'Last sync failed',
+    synced: lastSyncAt ? `Saved to the cloud · last sync ${fmtDate(new Date(lastSyncAt).toISOString())}` : 'Signed in — not synced yet',
+  }[state]
+
+  return (
+    <Card>
+      <CardTitle icon={cloudConfigured ? Cloud : CloudOff} action={<Link to="/security" className="text-xs text-accent">Backup</Link>}>Storage &amp; sync</CardTitle>
+      <p className="flex items-center gap-2 text-sm">
+        <span className={cn('h-2 w-2 shrink-0 rounded-full', tone)} aria-hidden />
+        <span className="sr-only">{state === 'synced' ? 'OK:' : 'Attention:'}</span>{label}
+      </p>
+      <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+        <div className="rounded-xl bg-raised/60 px-3 py-2">
+          <dt className="text-xs text-muted">Items stored</dt>
+          <dd className="text-lg font-semibold tabular-nums">{stored?.total ?? '—'}</dd>
+        </div>
+        <div className="rounded-xl bg-raised/60 px-3 py-2">
+          <dt className="text-xs text-muted">Waiting to sync</dt>
+          <dd className={cn('text-lg font-semibold tabular-nums', (stored?.pending ?? 0) > 0 && cloudConfigured && 'text-warn')}>{stored?.pending ?? '—'}</dd>
+        </div>
+      </dl>
+      {!cloudConfigured && <p className="mt-3 text-xs text-muted">Export a backup from Security Center until cloud sync is set up.</p>}
+    </Card>
+  )
+}
+
 const WIDGETS: Record<string, () => JSX.Element> = {
   today: TodayWidget, work: () => <AreaTasksWidget area="work" />, home: () => <AreaTasksWidget area="home" />, overdue: OverdueWidget,
   events: EventsWidget, deadlines: DeadlinesWidget, projects: ProjectsWidget, habits: HabitsWidget,
   maintenance: () => <RecordsDueWidget collection="maintenance" title="Home maintenance" icon={Wrench} path="/home/maintenance" days={30} />,
   bills: () => <RecordsDueWidget collection="bills" title="Upcoming bills" icon={Banknote} path="/home/bills" days={30} />,
   recentDocs: RecentDocsWidget, recentMedia: RecentMediaWidget, links: LinksWidget, timer: TimerWidget, calc: CalcWidget, chart: ChartWidget,
-  quick: QuickWidget, security: SecurityWidget,
+  quick: QuickWidget, security: SecurityWidget, sync: SyncWidget,
 }
 
 /** Ring that fills over the current hour (empty at :00, full at :59:59) and starts again every hour. */

@@ -22,6 +22,7 @@ export const DASHBOARD_WIDGETS = [
   { id: 'chart', label: 'Productivity chart' },
   { id: 'quick', label: 'Quick actions' },
   { id: 'security', label: 'Security status' },
+  { id: 'sync', label: 'Storage & sync' },
 ] as const
 
 export const DEFAULT_SETTINGS: Settings = {
