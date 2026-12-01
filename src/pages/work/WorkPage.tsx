@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { addDays, addWeeks, startOfWeek } from 'date-fns'
 import {
   Briefcase, CalendarPlus, CalendarCheck, ChevronLeft, ChevronRight, Clock, Download, FileSpreadsheet, FolderKanban, LayoutDashboard,
-  ListChecks, Plus, Printer, Receipt, Reply, Target, Timer, Trash2, Users, Wallet, Building2,
+  ListChecks, PiggyBank, Plus, Printer, Receipt, Reply, Target, Timer, Trash2, TrendingUp, Users, Wallet, Building2,
 } from 'lucide-react'
 import { db } from '@/lib/db'
 import { eventsRepo, projectsRepo, recordsRepo, sessionsRepo, tasksRepo } from '@/services/repo'
@@ -21,7 +21,7 @@ import { PRIORITY_RANK, isLive, toggleTaskDone, useTabRoute } from '@/features/h
 import { meetingStart, timeEntryRange } from '@/features/work/time'
 import type { Project, RecordItem, Task, TimerSession } from '@/types/models'
 
-const TAB_IDS = ['overview', 'projects', 'meetings', 'clients', 'timesheets', 'goals', 'invoices', 'expenses', 'workspaces'] as const
+const TAB_IDS = ['overview', 'projects', 'meetings', 'clients', 'timesheets', 'goals', 'invoices', 'expenses', 'income', 'budgets', 'workspaces'] as const
 type TabId = (typeof TAB_IDS)[number]
 const TABS: { id: TabId; label: string; icon: typeof Briefcase }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -32,6 +32,8 @@ const TABS: { id: TabId; label: string; icon: typeof Briefcase }[] = [
   { id: 'goals', label: 'Goals', icon: Target },
   { id: 'invoices', label: 'Invoices', icon: Receipt },
   { id: 'expenses', label: 'Expenses', icon: Wallet },
+  { id: 'income', label: 'Income', icon: TrendingUp },
+  { id: 'budgets', label: 'Budgets', icon: PiggyBank },
   { id: 'workspaces', label: 'Workspaces', icon: Building2 },
 ]
 
@@ -49,6 +51,9 @@ export function WorkPage() {
       {tab === 'goals' && <RecordManager collection="goals" areas={['work']} title="Work goals" />}
       {tab === 'invoices' && <InvoicesTab />}
       {tab === 'expenses' && <RecordManager collection="expenses" areas={['work']} title="Work expenses" />}
+      {/* Income and budgets have no area filter: they were personal-area records on the retired Finance page. */}
+      {tab === 'income' && <RecordManager collection="income" />}
+      {tab === 'budgets' && <RecordManager collection="budgets" />}
       {tab === 'workspaces' && <RecordManager collection="workspaces" areas={['work']} />}
     </div>
   )
