@@ -5,11 +5,20 @@ import {
 } from 'lucide-react'
 
 export interface NavLeaf { id: string; label: string; path: string; icon: LucideIcon; shortcut?: string }
-export interface NavGroup { id: string; label: string; icon: LucideIcon; path?: string; tone?: string; children?: NavLeaf[] }
+export interface NavGroup { id: string; label: string; icon: LucideIcon; path?: string; tone?: string; section?: SectionId; children?: NavLeaf[] }
+
+/** Sidebar sections. A group without one continues the previous section. */
+export type SectionId = 'main' | 'workspace' | 'tools' | 'system'
+export const SECTIONS: { id: SectionId; label: string }[] = [
+  { id: 'main', label: 'Main' },
+  { id: 'workspace', label: 'Workspace' },
+  { id: 'tools', label: 'Tools' },
+  { id: 'system', label: 'System' },
+]
 
 /** Sidebar structure (grouped as requested). Modules can be hidden per user in Settings. */
 export const NAV: NavGroup[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/' },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/', section: 'main' },
   { id: 'life', label: 'My Life', icon: Heart, path: '/life', tone: 'text-life' },
   { id: 'home', label: 'Home', icon: Home, path: '/home', tone: 'text-home' },
   { id: 'work', label: 'Work', icon: Briefcase, path: '/work', tone: 'text-work' },
@@ -26,7 +35,7 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    id: 'dn', label: 'Docs, Sheets & Notes', icon: FileText, children: [
+    id: 'dn', label: 'Docs, Sheets & Notes', icon: FileText, section: 'workspace', children: [
       { id: 'documents', label: 'Documents', path: '/documents', icon: FileText },
       { id: 'notes', label: 'Notes', path: '/notes', icon: NotebookPen },
       { id: 'sheets', label: 'Spreadsheets', path: '/sheets', icon: Sheet },
@@ -41,7 +50,7 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    id: 'tools', label: 'Tools & Calculations', icon: Calculator, children: [
+    id: 'tools', label: 'Tools & Calculations', icon: Calculator, section: 'tools', children: [
       { id: 'time', label: 'Time Tools', path: '/time', icon: Timer },
       { id: 'calculator', label: 'Calculator', path: '/calculator', icon: Calculator },
       { id: 'numbers', label: 'Number Tools', path: '/numbers', icon: Hash },
@@ -49,7 +58,7 @@ export const NAV: NavGroup[] = [
       { id: 'text', label: 'Alphabet & Text', path: '/text', icon: Type },
     ],
   },
-  { id: 'security', label: 'Security Center', icon: ShieldCheck, path: '/security', tone: 'text-secure' },
+  { id: 'security', label: 'Security Center', icon: ShieldCheck, path: '/security', tone: 'text-secure', section: 'system' },
   { id: 'vault', label: 'Private Vault', icon: Lock, path: '/vault', tone: 'text-secure' },
   {
     id: 'settings-group', label: 'Settings', icon: Settings, children: [

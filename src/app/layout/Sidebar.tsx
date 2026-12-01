@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ALL_LEAVES, NAV, type NavGroup } from '../nav'
+import { ALL_LEAVES, NAV, SECTIONS, type NavGroup } from '../nav'
 import { can, useAccess } from '@/services/access'
 import { featureForPath } from '@/features/access/features'
 import { useSettings } from '@/services/settings'
@@ -103,7 +103,17 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
         <Logo compact={compact} />
         {mobile && <button autoFocus className="btn btn-ghost h-10 w-10" aria-label="Close menu" onClick={onClose}><X className="h-4 w-4" /></button>}
       </div>
-      {NAV.map((g) => <Group key={g.id} g={g} hidden={hidden} onNavigate={onClose} compact={compact} />)}
+      {NAV.map((g) => (
+        <Fragment key={g.id}>
+          {/* Section headings orient the list; the icon-only rail uses dividers instead. */}
+          {g.section && !compact && (
+            <div className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted/70">
+              {SECTIONS.find((x) => x.id === g.section)?.label}
+            </div>
+          )}
+          <Group g={g} hidden={hidden} onNavigate={onClose} compact={compact} />
+        </Fragment>
+      ))}
       {!mobile && (
         <button type="button" onClick={toggle} className={cn('nav-item mt-auto', compact && 'justify-center px-0')}
           aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'} title={compact ? 'Expand sidebar' : 'Collapse sidebar'}>

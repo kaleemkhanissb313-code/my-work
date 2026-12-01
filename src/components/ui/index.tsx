@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Loader2, X, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
@@ -141,6 +141,8 @@ export function PageHeader({ title, description, icon: Icon, actions, tone }: { 
 
 /* ---------------- Tabs ---------------- */
 export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; label: string; icon?: LucideIcon }[]; value: T; onChange: (v: T) => void; label: string }) {
+  const pillId = useId()
+  const reduceMotion = useReducedMotion()
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const list = useRef<HTMLDivElement>(null)
   // Keep the selected tab visible in the horizontally scrolling bar (phones), without scrolling the page.
@@ -163,8 +165,14 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
       {tabs.map((t, i) => (
         <button key={t.id} ref={(el) => { refs.current[i] = el }} role="tab" type="button" aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1}
           onKeyDown={(e) => onKey(e, i)} onClick={() => onChange(t.id)}
-          className={cn('flex shrink-0 items-center gap-2 rounded-xl px-3 py-1.5 text-sm transition', value === t.id ? 'bg-raised text-fg shadow' : 'text-muted hover:text-fg')}>
-          {t.icon && <t.icon className="h-4 w-4" aria-hidden />}{t.label}
+          className={cn('relative flex shrink-0 items-center gap-2 rounded-xl px-3 py-1.5 text-sm transition-colors', value === t.id ? 'text-fg' : 'text-muted hover:text-fg')}>
+          {/* The selected pill slides between tabs instead of blinking on and off. One layoutId per
+              Tabs instance, or two tab bars on a page would animate into each other. */}
+          {value === t.id && (
+            <motion.span layoutId={pillId} className="absolute inset-0 rounded-xl bg-raised shadow"
+              transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36 }} aria-hidden />
+          )}
+          <span className="relative z-10 flex items-center gap-2">{t.icon && <t.icon className="h-4 w-4" aria-hidden />}{t.label}</span>
         </button>
       ))}
     </div>
