@@ -161,15 +161,16 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
     refs.current[n]?.focus()
   }
   return (
-    <div ref={list} role="tablist" aria-label={label} className="glass relative mb-4 flex gap-1 overflow-x-auto rounded-2xl p-1">
+    <div ref={list} role="tablist" aria-label={label} className="glass relative mb-4 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1.5 shadow-lg">
       {tabs.map((t, i) => (
         <button key={t.id} ref={(el) => { refs.current[i] = el }} role="tab" type="button" aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1}
           onKeyDown={(e) => onKey(e, i)} onClick={() => onChange(t.id)}
-          className={cn('relative flex shrink-0 items-center gap-2 rounded-xl px-3 py-1.5 text-sm transition-colors', value === t.id ? 'text-fg' : 'text-muted hover:text-fg')}>
+          className={cn('relative flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors',
+            value === t.id ? 'font-semibold text-fg' : 'font-medium text-muted hover:text-fg')}>
           {/* The selected pill slides between tabs instead of blinking on and off. One layoutId per
               Tabs instance, or two tab bars on a page would animate into each other. */}
           {value === t.id && (
-            <motion.span layoutId={pillId} className="absolute inset-0 rounded-xl bg-raised shadow"
+            <motion.span layoutId={pillId} className="absolute inset-0 rounded-full border border-line/60 bg-bg/70 shadow"
               transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36 }} aria-hidden />
           )}
           <span className="relative z-10 flex items-center gap-2">{t.icon && <t.icon className="h-4 w-4" aria-hidden />}{t.label}</span>
