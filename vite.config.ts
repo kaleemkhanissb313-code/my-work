@@ -39,12 +39,13 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
       output: {
+        // Only genuinely shared vendor code is pinned to a chunk. Naming recharts, TipTap and
+        // FullCalendar here put them in the entry's static graph, so Vite emitted modulepreload
+        // links for all three and every first visit paid for an editor, a chart library and a
+        // calendar it had not opened. Left alone, Vite splits them per dynamic import instead.
         manualChunks: {
           react: ['react', 'react-dom'],
           router: ['react-router'],
-          charts: ['recharts'],
-          editor: ['@tiptap/react', '@tiptap/starter-kit', '@tiptap/extension-link', '@tiptap/extension-placeholder'],
-          calendar: ['@fullcalendar/core', '@fullcalendar/react', '@fullcalendar/daygrid', '@fullcalendar/timegrid', '@fullcalendar/interaction'],
         },
       },
     },
