@@ -10,9 +10,8 @@ import { readXlsx } from '@/lib/xlsxRead'
 import { Guide } from '@/components/Guide'
 import { createWsSheet, useWsSheets, wsSheetsRepo, type SheetHost } from '@/features/sheets/repo'
 import { fromRows } from '@/features/sheets/ops'
-import { PERSONAL_TEMPLATES } from '@/features/sheets/personalTemplates'
+import { PERSONAL_TEMPLATES, type SheetTemplate } from '@/features/sheets/personalTemplates'
 import { CustomSheetEditor } from '@/features/sheets/CustomSheetEditor'
-import type { SheetTemplate } from '@/features/sheets/templates'
 
 export default function SheetsPage() {
   const { id } = useParams()
