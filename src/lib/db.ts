@@ -1,17 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { currentDbName } from './accountScope'
-import type { GxPayImage } from '@/features/glamiex/payImage/model'
-import type { BpPartner, BpTxn } from '@/features/glamiex/partners/types'
-import type { PayRecord } from '@/features/glamiex/payRecords/model'
 import type {
   AuditEvent, Bookmark, CalcHistory, CalendarEvent, CrossLink, Dataset, Doc, Folder, HabitLog, MediaFile,
   Palette, Project, RecentItem, RecordItem, RunningTimer, SavedView, Task, TimerSession, VaultItem,
 } from '@/types/models'
-import type {
-  GxAdIncome, GxAdSpend, GxAuditEvent, GxExpense, GxOrder, GxPayment, GxPerson, GxProduct, GxRefund, GxStockMove,
-} from '@/features/glamiex/types'
 import type { GxSheet } from '@/features/sheets/types'
-import type { GxPartner, GxReturn, GxRiderPayment, GxShipment, NpPayment, NpPerson } from '@/features/glamiex/logisticsTypes'
 
 /** Local-first IndexedDB store. All UI reads go through here; cloud sync mirrors it when configured. */
 export class AppDB extends Dexie {
@@ -35,30 +28,8 @@ export class AppDB extends Dexie {
   recents!: EntityTable<RecentItem, 'id'>
   timers!: EntityTable<RunningTimer, 'id'>
   kv!: EntityTable<{ key: string; value: unknown }, 'key'>
-  // GLAMIEX (sales & finance module)
-  gxProducts!: EntityTable<GxProduct, 'id'>
-  gxStock!: EntityTable<GxStockMove, 'id'>
-  gxOrders!: EntityTable<GxOrder, 'id'>
-  gxRefunds!: EntityTable<GxRefund, 'id'>
-  gxPeople!: EntityTable<GxPerson, 'id'>
-  gxPayments!: EntityTable<GxPayment, 'id'>
-  gxAdIncome!: EntityTable<GxAdIncome, 'id'>
-  gxAdSpend!: EntityTable<GxAdSpend, 'id'>
-  gxExpenses!: EntityTable<GxExpense, 'id'>
-  gxAudit!: EntityTable<GxAuditEvent, 'id'>
-  gxSheets!: EntityTable<GxSheet, 'id'>
-  /** Personal workspace spreadsheets (same engine as GLAMIEX sheets, but not business data). */
+  /** Personal workspace spreadsheets. */
   sheets!: EntityTable<GxSheet, 'id'>
-  gxReturns!: EntityTable<GxReturn, 'id'>
-  gxShipments!: EntityTable<GxShipment, 'id'>
-  gxPartners!: EntityTable<GxPartner, 'id'>
-  gxRiderPays!: EntityTable<GxRiderPayment, 'id'>
-  npPeople!: EntityTable<NpPerson, 'id'>
-  npPayments!: EntityTable<NpPayment, 'id'>
-  gxPayImages!: EntityTable<GxPayImage, 'id'>
-  bpPartners!: EntityTable<BpPartner, 'id'>
-  bpTxns!: EntityTable<BpTxn, 'id'>
-  prRecords!: EntityTable<PayRecord, 'id'>
 
   constructor(name = 'basic-to-advanced') {
     super(name)
@@ -84,7 +55,7 @@ export class AppDB extends Dexie {
       timers: 'id, createdAt',
       kv: 'key',
     })
-    // v2: GLAMIEX. Unique indexes (&) on SKU / order no. / transaction no. block duplicate submissions.
+    // v2: business records. Unique indexes (&) on SKU / order no. / transaction no. block duplicate submissions.
     this.version(2).stores({
       gxProducts: 'id, &sku, category, status, updatedAt, deletedAt',
       gxStock: 'id, productId, refId, at',
@@ -97,7 +68,7 @@ export class AppDB extends Dexie {
       gxExpenses: 'id, date, category, deletedAt',
       gxAudit: 'id, at, entity, entityId',
     })
-    // v3: GLAMIEX Overall Sheets (user-created spreadsheets)
+    // v3: business sheets (user-created spreadsheets)
     this.version(3).stores({ gxSheets: 'id, order, updatedAt, deletedAt' })
     // v4: returns, deliveries, delivery partners & rider settlements; Names & Payments. Additive only — existing data is untouched.
     this.version(4).stores({
@@ -108,7 +79,7 @@ export class AppDB extends Dexie {
       npPeople: 'id, name, deletedAt',
       npPayments: 'id, &receiptNo, personId, at',
     })
-    // v5: GLAMIEX Payment Image Creator designs. Local only: not in entityTables, so never synced or backed up.
+    // v5: payment image designs. Local only: not in entityTables, so never synced or backed up.
     this.version(5).stores({ gxPayImages: 'id, name, updatedAt' })
     // v6: business partners (investment, profit/loss and settlement ledger). Ledger entries are never hard-deleted.
     this.version(6).stores({ bpPartners: 'id, order, deletedAt', bpTxns: 'id, &txnNo, type, date, updatedAt, deletedAt' })
@@ -116,6 +87,30 @@ export class AppDB extends Dexie {
     this.version(7).stores({ prRecords: 'id, partnerId, date, status, updatedAt, deletedAt' })
     // v8: personal workspace spreadsheets (/sheets). Additive only.
     this.version(8).stores({ sheets: 'id, order, updatedAt, deletedAt' })
+    // v9: the business module was removed from the app; its stores are dropped so the data is not left behind.
+    this.version(9).stores({
+      gxProducts: null,
+      gxStock: null,
+      gxOrders: null,
+      gxRefunds: null,
+      gxPeople: null,
+      gxPayments: null,
+      gxAdIncome: null,
+      gxAdSpend: null,
+      gxExpenses: null,
+      gxAudit: null,
+      gxSheets: null,
+      gxReturns: null,
+      gxShipments: null,
+      gxPartners: null,
+      gxRiderPays: null,
+      npPeople: null,
+      npPayments: null,
+      gxPayImages: null,
+      bpPartners: null,
+      bpTxns: null,
+      prRecords: null,
+    })
   }
 }
 
@@ -125,8 +120,6 @@ export const db = new AppDB(currentDbName())
 /** Tables whose rows extend BaseEntity (trash, sync and backup apply to these). */
 export const entityTables = [
   'docs', 'folders', 'projects', 'tasks', 'events', 'media', 'bookmarks', 'timerSessions', 'datasets', 'records', 'habitLogs', 'vault', 'palettes',
-  'gxProducts', 'gxStock', 'gxOrders', 'gxRefunds', 'gxPeople', 'gxPayments', 'gxAdIncome', 'gxAdSpend', 'gxExpenses', 'gxSheets',
-  'gxReturns', 'gxShipments', 'gxPartners', 'gxRiderPays', 'npPeople', 'npPayments',
-  'bpPartners', 'bpTxns', 'prRecords', 'sheets',
+  'sheets',
 ] as const
 export type EntityTableName = (typeof entityTables)[number]

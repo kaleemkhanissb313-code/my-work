@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Bookmark, Cloud, Database, Eye, EyeOff, LayoutGrid, Palette, RefreshCw, Settings as SettingsIcon, Sparkles, Trash2, User } from 'lucide-react'
+import { Bookmark, Cloud, Database, Eye, EyeOff, LayoutGrid, Palette, RefreshCw, Settings as SettingsIcon, SlidersHorizontal, Sparkles, Trash2, User } from 'lucide-react'
+import { LEVELS, normaliseLevel } from '@/lib/level'
 import { db } from '@/lib/db'
 import { uid } from '@/lib/id'
 import { Badge, Button, Card, CardTitle, Field, IconButton, Input, PageHeader, Select, Toggle } from '@/components/ui'
@@ -107,6 +108,22 @@ export function SettingsPage() {
           </fieldset>
           <Toggle label="Reduce motion" description="Turns off animations and transitions (the OS setting is also respected)." checked={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
           <p className="mt-2 text-xs text-muted">Keyboard: <span className="kbd">Ctrl K</span> search & commands · <span className="kbd">/</span> search · <span className="kbd">Alt N</span> document · <span className="kbd">Alt T</span> task · <span className="kbd">Alt E</span> event · <span className="kbd">Alt S</span> stopwatch · <span className="kbd">Ctrl Shift L</span> lock. Single-key shortcuts never fire while typing.</p>
+        </Card>
+
+        <Card><CardTitle icon={SlidersHorizontal}>Experience level</CardTitle>
+          <p className="mb-3 text-sm text-muted">Choose how much every section shows. You can change this any time; nothing is deleted, only hidden.</p>
+          <div role="radiogroup" aria-label="Experience level" className="grid gap-2 sm:grid-cols-3">
+            {LEVELS.map((l) => {
+              const on = normaliseLevel(s.level) === l.id
+              return (
+                <button key={l.id} type="button" role="radio" aria-checked={on} onClick={() => set({ level: l.id })}
+                  className={`rounded-xl border p-3 text-start text-sm transition ${on ? 'border-accent bg-accent/10' : 'border-line hover:bg-raised/60'}`}>
+                  <span className="block font-semibold">{l.label}{l.id === 'intermediate' && <span className="ms-2 text-[10px] font-normal text-muted">Default</span>}</span>
+                  <span className="mt-0.5 block text-xs text-muted">{l.hint}</span>
+                </button>
+              )
+            })}
+          </div>
         </Card>
 
         <Card><CardTitle icon={LayoutGrid}>Modules</CardTitle>

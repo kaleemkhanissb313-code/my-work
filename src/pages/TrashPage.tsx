@@ -12,25 +12,29 @@ import { time12 } from '@/lib/time12'
 const TABLES = {
   docs: 'Document', projects: 'Project', tasks: 'Task', events: 'Event', media: 'Media', bookmarks: 'Link',
   records: 'Record', datasets: 'Dataset', folders: 'Folder', palettes: 'Palette', timerSessions: 'Time entry',
-  gxProducts: 'GLAMIEX product', gxPeople: 'GLAMIEX person', gxExpenses: 'GLAMIEX expense', gxAdIncome: 'GLAMIEX ad income', gxAdSpend: 'GLAMIEX ad spend', gxSheets: 'GLAMIEX sheet', sheets: 'Spreadsheet',
+  sheets: 'Spreadsheet',
 } as const
 type TableName = keyof typeof TABLES
+
+/** Records that are part of the books: permanent deletion needs an extra, explicit confirmation. */
+const FINANCIAL: TableName[] = []
 
 interface TrashItem { key: string; table: TableName; id: string; title: string; type: string; deletedAt: number }
 
 function titleOf(r: Record<string, unknown>): string {
-  const t = (r.title ?? r.name ?? r.label ?? r.url ?? r.platform ?? r.category ?? r.description) as string | undefined
+  const t = (r.title ?? r.name ?? r.label ?? r.returnNo ?? r.shipmentNo ?? r.txnNo ?? r.url ?? r.platform ?? r.category ?? r.description) as string | undefined
   return t?.trim() || '(untitled)'
 }
 
 export function TrashPage() {
+  const tableNames = Object.keys(TABLES) as TableName[]
   const [q, setQ] = useState('')
   const [type, setType] = useState<TableName | ''>('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
 
   const items = useLiveQuery(async () => {
     const out: TrashItem[] = []
-    for (const table of Object.keys(TABLES) as TableName[]) {
+    for (const table of tableNames) {
       const rows = (await db.table(table).filter((r: BaseEntity) => r.deletedAt != null).toArray()) as (BaseEntity & Record<string, unknown>)[]
       for (const r of rows) {
         const sub = table === 'records' ? COLLECTIONS[r.collection as keyof typeof COLLECTIONS]?.singular ?? 'Record' : table === 'docs' && r.kind === 'note' ? 'Note' : TABLES[table]
@@ -53,6 +57,8 @@ export function TrashPage() {
     if (!sel.length) return
     const ok = await confirm({ title: `Delete ${sel.length} item${sel.length > 1 ? 's' : ''} permanently?`, body: 'This cannot be undone. Synced copies are kept as deleted on the server until the next sync.', danger: true, confirmLabel: 'Delete permanently' })
     if (!ok) return
+    const books = sel.filter((i) => FINANCIAL.includes(i.table))
+    if (books.length && !(await confirm({ title: `${books.length} financial record${books.length > 1 ? 's' : ''} included`, body: `Permanently deleting financial records (${[...new Set(books.map((b) => b.type))].join(', ')}) removes them from the audit trail of your books. Their totals are already excluded from reports while they sit in the Recycle Bin. Delete them forever?`, danger: true, confirmLabel: 'Yes, delete financial records forever' }))) return
     await safeWrite(async () => {
       for (const i of sel) await db.table(i.table).delete(i.id)
       setSelected(new Set())
@@ -74,7 +80,7 @@ export function TrashPage() {
         </div>
         <Select aria-label="Filter by type" className="w-auto" value={type} onChange={(e) => setType(e.target.value as TableName | '')}>
           <option value="">All types</option>
-          {(Object.keys(TABLES) as TableName[]).map((t) => <option key={t} value={t}>{TABLES[t]}</option>)}
+          {tableNames.map((t) => <option key={t} value={t}>{TABLES[t]}</option>)}
         </Select>
         {chosen.length > 0 && <>
           <Button icon={RotateCcw} onClick={() => void restore(chosen)}>Restore {chosen.length}</Button>

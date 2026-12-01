@@ -11,6 +11,8 @@ import { confirm, safeWrite, toast } from '@/components/feedback'
 import { lockApp, removePin, setPin, validatePin } from '@/services/security'
 import { updateSettings, useSettings } from '@/services/settings'
 import { downloadText, exportBackup, importBackup } from '@/services/backup'
+import { LoginHistory } from '@/features/security/LoginHistory'
+import { history } from '@/services/mfa'
 import { authState, auth } from '@/services/auth'
 import { cloudConfigured, supabase } from '@/services/supabase'
 import { passwordStrength } from '@/lib/crypto'
@@ -141,12 +143,16 @@ function AccountSection() {
       <div className="mt-3 flex flex-wrap gap-2">
         <Button icon={LogOut} onClick={async () => { await auth.signOut('local'); toast('Signed out') }}>Sign out</Button>
         <Button variant="danger" icon={LogOut} onClick={async () => {
-          if (await confirm({ title: 'Sign out everywhere?', body: 'All sessions on all devices will be revoked.', danger: true, confirmLabel: 'Sign out everywhere' })) { await auth.signOut('global'); toast('All sessions revoked') }
+          if (await confirm({ title: 'Sign out everywhere?', body: 'All sessions on all devices will be revoked.', danger: true, confirmLabel: 'Sign out everywhere' })) {
+            // Recorded before signing out — afterwards there is no session to write with.
+            await history.record('sessions_revoked').catch(() => {})
+            await auth.signOut('global'); toast('All sessions revoked')
+          }
         }}>Sign out all devices</Button>
       </div>
       <div className="mt-4 grid gap-2 border-t border-line pt-3 sm:grid-cols-[1fr_auto] sm:items-end">
         <Field label="Change password" hint={pw ? `Strength: ${strength.label}` : 'At least 8 characters'} htmlFor="new-pw"><Input id="new-pw" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
-        <Button loading={busy} disabled={pw.length < 8} onClick={async () => { setBusy(true); try { await auth.updatePassword(pw); setPw(''); toast('Password updated') } catch (e) { toast((e as Error).message, 'error') } finally { setBusy(false) } }}>Update</Button>
+        <Button loading={busy} disabled={pw.length < 8} onClick={async () => { setBusy(true); try { await auth.updatePassword(pw); setPw(''); await history.record('password_changed').catch(() => {}); toast('Password updated') } catch (e) { toast((e as Error).message, 'error') } finally { setBusy(false) } }}>Update</Button>
       </div>
       <div className="mt-4 border-t border-line pt-3">
         <div className="mb-2 flex items-center gap-2 text-sm font-medium"><Smartphone className="h-4 w-4" aria-hidden />Two-factor authentication (TOTP)</div>
@@ -263,6 +269,7 @@ export function SecurityPage() {
             <li><b className="text-fg">Web / PWA</b>: subject to the browser's storage rules; clearing site data deletes local data. <b className="text-fg">Desktop / mobile</b>: native builds can add OS keychain storage and biometrics (see docs/SECURITY.md).</li>
           </ul>
         </Card>
+        <LoginHistory />
         <ActivitySection />
       </div>
     </div>

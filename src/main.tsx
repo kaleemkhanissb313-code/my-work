@@ -5,6 +5,8 @@ import { router } from './app/routes'
 import { initLock } from './services/security'
 import { initAuth } from './services/auth'
 import { initAccess } from './services/access'
+import { initDevices } from './services/devices'
+import { initMfa } from './services/mfa'
 import { startAutoSync } from './services/autoSync'
 import { applyAppearance, applyWhiteThemeOnce, getSettings } from './services/settings'
 import '@fontsource-variable/inter/wght.css'
@@ -16,6 +18,8 @@ void applyWhiteThemeOnce().then(getSettings).then(applyAppearance)
 void initLock()
 initAuth()
 initAccess()
+initDevices()
+initMfa()
 startAutoSync()
 
 // Ask the browser to keep IndexedDB data even under storage pressure.

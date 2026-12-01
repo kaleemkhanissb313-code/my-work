@@ -2,15 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { addDays, startOfWeek } from 'date-fns'
-import { ArrowDown, ArrowUp, BarChart3, Columns3, Copy, Download, FileUp, Image as ImageIcon, Plus, Rows3, Search, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BarChart3, Columns3, Copy, Download, FileUp, Image as ImageIcon, Pencil, Plus, RefreshCw, Rows3, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { db } from '@/lib/db'
 import { datasetsRepo } from '@/services/repo'
 import { useSettings } from '@/services/settings'
-import { safeWrite, toast } from '@/components/feedback'
+import { confirm, safeWrite, toast } from '@/components/feedback'
 import { Badge, Button, Card, CardTitle, Checkbox, EmptyState, Field, IconButton, Input, Modal, PageHeader, Select, Spinner, Tabs } from '@/components/ui'
 import { DataChart, type ChartRow } from '@/features/charts/DataChart'
 import { chartToSvg, downloadChartPng, downloadChartSvg, slug } from '@/features/charts/exportChart'
-import { resolveChartTheme } from '@/features/charts/theme'
+import { resolveChartTheme, useChartTheme } from '@/features/charts/theme'
 import { coerceCell, parseCSV, toCSV } from '@/lib/csv'
 import { downloadText } from '@/services/backup'
 import { toISODate, todayISO } from '@/lib/dates'
@@ -34,6 +34,75 @@ function ChartExport({ target, title, legend }: { target: React.RefObject<HTMLDi
     <Button size="sm" icon={ImageIcon} onClick={async () => { const s = svg(); if (s) try { await downloadChartPng(s, `${slug(title)}.png`) } catch (e) { toast((e as Error).message, 'error') } }}>Download PNG</Button>
     <Button size="sm" icon={Download} onClick={() => { const s = svg(); if (s) downloadChartSvg(s, `${slug(title)}.svg`) }}>Download SVG</Button>
   </>
+}
+
+/* ---------------- Trend pills + side insights (all derived from the dataset's own numbers) ---------------- */
+const nums = (d: Dataset, key: string) => { const i = d.columns.indexOf(key); return d.rows.map((r) => r[i]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v)) }
+const fmtNum = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 2 })
+
+/** Live totals: recomputed from the table on every edit, so there is nothing to refresh by hand. */
+function TotalsCards({ ds, yKeys }: { ds: Dataset; yKeys: string[] }) {
+  const t = useChartTheme()
+  return (
+    <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {yKeys.slice(0, 3).map((k, i) => (
+        <div key={k} className="card rounded-2xl border border-line p-4 shadow-md">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-xs font-semibold uppercase tracking-wide text-muted" title={k}>Total {k}</span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ok/15 px-2 py-0.5 text-[11px] font-bold text-ok shadow-[0_0_10px_rgb(var(--ok)/0.35)]"><RefreshCw className="h-3 w-3 motion-safe:animate-spin [animation-duration:3s]" aria-hidden />Auto-calculated</span>
+          </div>
+          <div className="mt-1 text-3xl font-extrabold tabular-nums" style={{ color: t.palette[i % t.palette.length] }}>{fmtNum(nums(ds, k).reduce((a, b) => a + b, 0))}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TrendPills({ ds, yKeys }: { ds: Dataset; yKeys: string[] }) {
+  const t = useChartTheme()
+  const items = yKeys.map((k, i) => {
+    const v = nums(ds, k)
+    if (v.length < 2 || v[0] === 0) return null
+    return { k, color: t.palette[i % t.palette.length], pct: ((v[v.length - 1] - v[0]) / Math.abs(v[0])) * 100 }
+  }).filter((x): x is NonNullable<typeof x> => !!x)
+  if (!items.length) return null
+  return (
+    <div className="mb-2 flex flex-wrap gap-2" aria-label="Change from first to last value">
+      {items.map((p) => (
+        <span key={p.k} className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-extrabold tabular-nums shadow-sm', p.pct >= 0 ? 'border-ok/40 bg-ok/10 text-ok' : 'border-danger/40 bg-danger/10 text-danger')}>
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: p.color }} aria-hidden />{p.k}
+          {p.pct >= 0 ? <ArrowUp className="h-3.5 w-3.5" aria-hidden /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden />}{p.pct >= 0 ? '+' : ''}{p.pct.toFixed(1)}%
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function SideInsights({ ds, yKeys }: { ds: Dataset; yKeys: string[] }) {
+  const t = useChartTheme()
+  const latest = yKeys.map((k, i) => { const v = nums(ds, k); return { k, v: v.length ? v[v.length - 1] : 0, color: t.palette[i % t.palette.length] } })
+  const max = Math.max(...latest.map((x) => Math.abs(x.v)), 1)
+  const donut = latest.filter((x) => x.v > 0).map((x) => ({ series: x.k, value: x.v }))
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardTitle icon={BarChart3}>Share of latest values</CardTitle>
+        {donut.length >= 2 ? <DataChart type="donut" data={donut} xKey="series" yKeys={['value']} height={220} ariaLabel="Donut chart of the latest value of each series" /> : <p className="py-6 text-center text-sm text-muted">Select two or more value columns with positive numbers.</p>}
+      </Card>
+      <Card>
+        <CardTitle icon={BarChart3}>Latest values</CardTitle>
+        <div className="flex h-44 items-end justify-around gap-3" role="img" aria-label="Bars of the latest value of each series">
+          {latest.map((x) => (
+            <div key={x.k} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+              <span className="text-xs font-bold tabular-nums">{fmtNum(x.v)}</span>
+              <div className="w-full max-w-[3.5rem] rounded-t-xl shadow-md" style={{ height: `${Math.max(4, (Math.abs(x.v) / max) * 100)}%`, background: `linear-gradient(to top, ${x.color}99, ${x.color})` }} />
+              <span className="w-full truncate text-center text-[11px] text-muted" title={x.k}>{x.k}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  )
 }
 
 /* ---------------- Dataset editor ---------------- */
@@ -77,7 +146,9 @@ function DatasetEditor({ ds }: { ds: Dataset }) {
 
   return (
     <div className="space-y-4">
-      <Card>
+      {ds.rows.length > 0 && yKeys.length > 0 && <TotalsCards ds={ds} yKeys={yKeys} />}
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <Card className="min-w-0 shadow-md">
         <div className="mb-3 flex flex-wrap items-end gap-3">
           <Field label="Chart title" htmlFor="ct" className="min-w-[12rem] flex-1"><Input id="ct" defaultValue={ds.chart.title} key={ds.id + 't'} onBlur={(e) => e.target.value !== ds.chart.title && save({ chart: { ...ds.chart, title: e.target.value } })} /></Field>
           <Field label="Type" htmlFor="ctype"><Select id="ctype" value={ds.chart.type} onChange={(e) => save({ chart: { ...ds.chart, type: e.target.value as ChartType } })}>{CHART_TYPES.map((t) => <option key={t}>{t}</option>)}</Select></Field>
@@ -92,7 +163,8 @@ function DatasetEditor({ ds }: { ds: Dataset }) {
           <Checkbox label="Value labels" checked={showLabels} onChange={setShowLabels} />
         </fieldset>
         {ds.sample && <Badge tone="warn" className="mb-2">Sample data — not your records</Badge>}
-        {ds.chart.title && <h3 className="text-center font-semibold">{ds.chart.title}</h3>}
+        {ds.chart.title && <h3 className="text-center text-lg font-extrabold">{ds.chart.title}</h3>}
+        {ds.rows.length > 0 && yKeys.length > 0 && <TrendPills ds={ds} yKeys={yKeys} />}
         {!ds.rows.length || !yKeys.length ? (
           <p className="py-10 text-center text-sm text-muted">{!ds.rows.length ? 'Add rows or import a CSV to draw a chart.' : 'Choose at least one numeric value column.'}{!numericCols.length && ds.rows.length ? ' No column contains numbers yet.' : ''}</p>
         ) : (
@@ -100,6 +172,8 @@ function DatasetEditor({ ds }: { ds: Dataset }) {
         )}
         <div className="mt-3 flex flex-wrap gap-2"><ChartExport target={chartRef} title={ds.chart.title || ds.name} legend={ds.chart.type === 'pie' || ds.chart.type === 'donut' ? [] : yKeys} /></div>
       </Card>
+      {ds.rows.length > 0 && yKeys.length > 0 && <SideInsights ds={ds} yKeys={yKeys} />}
+      </div>
 
       <Card>
         <CardTitle icon={Rows3} action={<div className="flex flex-wrap gap-2">
@@ -240,6 +314,12 @@ export function GraphsPage() {
     if (open) { setActiveId(open); setTab('datasets'); params.delete('open'); setParams(params, { replace: true }) }
   }, [params, setParams])
 
+  const editDs = (id: string) => { setTab('datasets'); setActiveId(id); setTimeout(() => { const el = document.getElementById('dataset-name') as HTMLInputElement | null; el?.focus(); el?.select() }, 50) }
+  const removeDs = async (d: Dataset) => {
+    if (!(await confirm({ title: 'Delete dataset?', body: `“${d.name}” (${d.rows.length} rows) moves to Trash and can be restored.`, danger: true, confirmLabel: 'Delete' }))) return
+    await safeWrite(() => datasetsRepo.trash(d.id)); if (activeId === d.id) setActiveId(null)
+    toast('Dataset moved to trash', 'success', { label: 'Undo', run: () => void datasetsRepo.restore(d.id) })
+  }
   const create = async (data: Partial<Dataset>) => { const d = await safeWrite(() => datasetsRepo.create(data)); if (d) setActiveId(d.id) }
 
   return (
@@ -262,11 +342,13 @@ export function GraphsPage() {
             <Input aria-label="Search datasets" placeholder="Search datasets…" value={q} onChange={(e) => setQ(e.target.value)} className="mb-2" />
             <ul className="space-y-1">
               {list?.map((d) => (
-                <li key={d.id}>
+                <li key={d.id} className={cn('flex items-center gap-1 rounded-xl pe-1', active?.id === d.id ? 'bg-raised' : 'hover:bg-raised/60')}>
                   <button type="button" onClick={() => setActiveId(d.id)} aria-current={active?.id === d.id}
-                    className={cn('w-full rounded-xl px-3 py-2 text-start text-sm', active?.id === d.id ? 'bg-raised font-medium' : 'hover:bg-raised/60')}>
+                    className={cn('min-w-0 flex-1 rounded-xl px-3 py-2 text-start text-sm', active?.id === d.id && 'font-medium')}>
                     <div className="truncate">{d.name}</div><div className="text-xs text-muted">{d.rows.length} rows · {d.chart.type}{d.sample ? ' · sample' : ''}</div>
                   </button>
+                  <IconButton icon={Pencil} label={`Edit ${d.name}`} className="h-8 w-8" onClick={() => editDs(d.id)} />
+                  <IconButton icon={Trash2} label={`Delete ${d.name}`} className="h-8 w-8 text-danger" onClick={() => void removeDs(d)} />
                 </li>
               ))}
             </ul>
@@ -275,13 +357,10 @@ export function GraphsPage() {
           {active && (
             <div className="min-w-0">
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <input aria-label="Dataset name" key={active.id} defaultValue={active.name} onBlur={(e) => e.target.value.trim() && e.target.value !== active.name && void safeWrite(() => datasetsRepo.update(active.id, { name: e.target.value.trim() }))}
+                <input id="dataset-name" aria-label="Dataset name" key={active.id} defaultValue={active.name} onBlur={(e) => e.target.value.trim() && e.target.value !== active.name && void safeWrite(() => datasetsRepo.update(active.id, { name: e.target.value.trim() }))}
                   className="min-w-0 flex-1 rounded-xl bg-transparent px-2 py-1 text-lg font-semibold outline-none focus:bg-raised" />
                 <Button size="sm" icon={Copy} onClick={() => void safeWrite(() => datasetsRepo.duplicate(active.id, (d) => ({ name: `${d.name} (copy)`, sample: d.sample })), 'Duplicated')}>Duplicate</Button>
-                <Button size="sm" variant="ghost" icon={Trash2} onClick={async () => {
-                  await safeWrite(() => datasetsRepo.trash(active.id)); setActiveId(null)
-                  toast('Dataset moved to trash', 'success', { label: 'Undo', run: () => void datasetsRepo.restore(active.id) })
-                }}>Delete</Button>
+                <Button size="sm" variant="ghost" icon={Trash2} onClick={() => void removeDs(active)}>Delete</Button>
               </div>
               <DatasetEditor ds={active} />
             </div>

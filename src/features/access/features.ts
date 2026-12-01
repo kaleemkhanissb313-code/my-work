@@ -4,14 +4,14 @@
  */
 export type FeatureKey =
   | 'life' | 'foods' | 'home' | 'work' | 'customize' | 'projects' | 'tasks' | 'calendar' | 'documents' | 'media' | 'studio'
-  | 'links' | 'tools' | 'graphs' | 'finance' | 'glamiex' | 'security' | 'vault' | 'sharing'
+  | 'links' | 'tools' | 'graphs' | 'finance' | 'security' | 'vault' | 'sharing'
 
 export const FEATURES: { key: FeatureKey; label: string }[] = [
   { key: 'life', label: 'My Life' }, { key: 'foods', label: 'Foods' }, { key: 'home', label: 'Home' }, { key: 'work', label: 'Work' },
   { key: 'customize', label: 'Customize dashboard' }, { key: 'projects', label: 'Projects' }, { key: 'tasks', label: 'Tasks' },
   { key: 'calendar', label: 'Calendar & timelines' }, { key: 'documents', label: 'Documents & notes' }, { key: 'media', label: 'Media library & files' },
   { key: 'studio', label: 'Image Studio' }, { key: 'links', label: 'Links & bookmarks' }, { key: 'tools', label: 'Tools & calculator' },
-  { key: 'graphs', label: 'Graphs & reports' }, { key: 'finance', label: 'Finance' }, { key: 'glamiex', label: 'GLAMIEX Business' },
+  { key: 'graphs', label: 'Graphs & reports' }, { key: 'finance', label: 'Finance' }, 
   { key: 'security', label: 'Security Center' }, { key: 'vault', label: 'Private Vault' }, { key: 'sharing', label: 'Sharing' },
 ]
 export const featureLabel = (k: FeatureKey) => FEATURES.find((f) => f.key === k)?.label ?? k
@@ -21,7 +21,7 @@ const PATHS: [string, FeatureKey][] = [
   ['/life/foods', 'foods'], ['/life', 'life'], ['/home', 'home'], ['/work', 'work'], ['/projects', 'projects'], ['/tasks', 'tasks'],
   ['/calendar', 'calendar'], ['/timelines', 'calendar'], ['/documents', 'documents'], ['/notes', 'documents'], ['/templates', 'documents'], ['/sheets', 'documents'],
   ['/media', 'media'], ['/studio', 'studio'], ['/links', 'links'], ['/time', 'tools'], ['/calculator', 'tools'], ['/numbers', 'tools'],
-  ['/colors', 'tools'], ['/text', 'tools'], ['/graphs', 'graphs'], ['/reports', 'graphs'], ['/finance', 'finance'], ['/glamiex', 'glamiex'],
+  ['/colors', 'tools'], ['/text', 'tools'], ['/graphs', 'graphs'], ['/reports', 'graphs'], ['/finance', 'finance'],
   ['/security', 'security'], ['/vault', 'vault'],
 ]
 export function featureForPath(path: string): FeatureKey | null {
@@ -34,7 +34,7 @@ export const TABLE_FEATURE: Record<string, FeatureKey | 'records'> = {
   docs: 'documents', folders: 'documents', ws_sheets: 'documents', projects: 'projects', tasks: 'tasks', events: 'calendar', media_files: 'media', bookmarks: 'links',
   timer_sessions: 'tools', datasets: 'graphs', habit_logs: 'life', vault_items: 'vault', palettes: 'tools', records: 'records',
 }
-export const tableFeature = (remote: string): FeatureKey | 'records' => TABLE_FEATURE[remote] ?? (/^(gx_|np_|bp_|pr_)/.test(remote) ? 'glamiex' : 'life')
+export const tableFeature = (remote: string): FeatureKey | 'records' => TABLE_FEATURE[remote] ?? 'life'
 
 export function recordFeature(collection: string | undefined): FeatureKey {
   if (collection === 'foods') return 'foods'

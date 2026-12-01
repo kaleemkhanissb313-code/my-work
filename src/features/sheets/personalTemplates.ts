@@ -1,6 +1,7 @@
 import { blankSheet, newCol, newRow, type SheetData } from './ops'
 import type { ColType } from './types'
-import type { SheetTemplate } from './templates'
+/** A starter spreadsheet: headers and formulas only, built on demand. */
+export interface SheetTemplate { id: string; name: string; desc: string; build: () => SheetData }
 
 /** Starter personal spreadsheets: headers (and a few formulas) only — never sample personal data. */
 function make(cols: [string, ColType, number?][], rows = 40, totals: Record<number, 'sum'> = {}, formula?: (r: number) => Record<number, string>): SheetData {

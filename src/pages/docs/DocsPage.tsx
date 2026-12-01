@@ -12,6 +12,7 @@ import { Badge, Button, EmptyState, Field, IconButton, Input, Modal, PageHeader,
 import { AREA_LABEL, AREA_TONE } from '@/lib/format'
 import { markdownToHtml } from '@/lib/markdown'
 import { cn } from '@/lib/cn'
+import { Guide } from '@/components/Guide'
 import { BUILTIN_TEMPLATES, type BuiltinTemplate } from '@/features/docs/templates'
 import { ColorPicker, FolderPanel, TextPromptModal, docPath, trashedToast, type FolderFilter } from '@/features/docs/shared'
 import type { Area, Doc } from '@/types/models'
@@ -150,6 +151,12 @@ export function DocsPage({ kind }: { kind: Kind }) {
           <Button icon={FileUp} onClick={() => fileRef.current?.click()} title="Import Markdown or text files">Import Markdown</Button>
           <Button variant="primary" icon={Plus} onClick={() => void createNew()}>New {meta.singular}</Button>
         </>} />
+
+      {kind !== 'template' && <Guide title={`How ${kind === 'note' ? 'notes' : 'documents'} work — 3 simple steps`} steps={[
+        <><b className="text-fg">Write.</b> Press <b className="text-fg">New {meta.singular}</b> and just start typing. The toolbar above the page handles bold, lists, links, images and tables.</>,
+        <><b className="text-fg">It saves itself.</b> Every few moments your work is saved on this device. If something goes wrong, the editor offers to restore your unsaved draft.</>,
+        <><b className="text-fg">Organise and share.</b> Add tags, a folder or a project in the side panel. Export as PDF (print), Word, Markdown or plain text from <b className="text-fg">Export</b>.</>,
+      ]} />}
 
       {kind === 'template' && (
         <section aria-labelledby="builtin-heading" className="mb-8">

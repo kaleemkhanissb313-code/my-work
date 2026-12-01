@@ -7,11 +7,11 @@ import { confirm, toast } from '@/components/feedback'
 import { db } from '@/lib/db'
 import { parseCSV } from '@/lib/csv'
 import { readXlsx } from '@/lib/xlsxRead'
+import { Guide } from '@/components/Guide'
 import { createWsSheet, useWsSheets, wsSheetsRepo, type SheetHost } from '@/features/sheets/repo'
 import { fromRows } from '@/features/sheets/ops'
-import { PERSONAL_TEMPLATES } from '@/features/sheets/personalTemplates'
-import { CustomSheetEditor } from '@/pages/glamiex/sheets/CustomSheetEditor'
-import type { SheetTemplate } from '@/features/sheets/templates'
+import { PERSONAL_TEMPLATES, type SheetTemplate } from '@/features/sheets/personalTemplates'
+import { CustomSheetEditor } from '@/features/sheets/CustomSheetEditor'
 
 export default function SheetsPage() {
   const { id } = useParams()
@@ -71,6 +71,11 @@ function SheetsHome({ archived }: { archived: boolean }) {
           <Button icon={FileUp} loading={importing} onClick={() => fileRef.current?.click()}>Import</Button>
           <Button variant="primary" icon={Plus} onClick={() => setNewOpen(true)}>New spreadsheet</Button>
         </>} />
+      {!archived && <Guide title="How spreadsheets work — 3 simple steps" steps={[
+        <><b className="text-fg">Start.</b> Pick a ready-made template below, or press <b className="text-fg">New spreadsheet</b>. You can also <b className="text-fg">Import</b> a CSV or Excel file.</>,
+        <><b className="text-fg">Type.</b> Click a cell and type. For maths start with “=”, for example <code>=SUM(B1:B10)</code> adds up a column. Totals and sorting are in the toolbar.</>,
+        <><b className="text-fg">It saves itself.</b> Every change is saved automatically and Ctrl+Z undoes a mistake. Download it as CSV, Excel or PDF whenever you need.</>,
+      ]} />}
       <input ref={fileRef} type="file" hidden accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f) }} />
 
       {!archived && (
