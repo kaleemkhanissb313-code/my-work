@@ -41,12 +41,14 @@ export function CommandMenu({ open, onClose }: { open: boolean; onClose: () => v
       { id: 'theme', label: 'Toggle dark / light theme', icon: Moon, group: 'Actions', run: go(async () => { const s = await getSettings(); await updateSettings({ theme: s.theme === 'dark' ? 'light' : 'dark' }) }) },
       { id: 'lock', label: 'Lock app', hint: 'Ctrl Shift L', icon: Lock, group: 'Actions', run: go(() => void lockApp('manual')) },
     ]
-    const pages: Cmd[] = ALL_LEAVES.filter((l) => can(featureForPath(l.path))).map((l) => ({ id: `go-${l.id}`, label: `Go to ${l.label}`, icon: l.icon, group: 'Navigate', run: go(() => nav(l.path)) }))
+    // The description rides along as the hint, so every tool explains itself in search and can be
+    // found by what it does ("gradient", "pomodoro") rather than only by its name.
+    const pages: Cmd[] = ALL_LEAVES.filter((l) => can(featureForPath(l.path))).map((l) => ({ id: `go-${l.id}`, label: `Go to ${l.label}`, hint: l.desc, icon: l.icon, group: 'Navigate', run: go(() => nav(l.path)) }))
     const term = q.toLowerCase().trim()
     if (!term) return [...actions, ...pages]
     // "Quick add: <text>" always contains the query, so it goes last; otherwise Enter would never open a matching page.
     const [quickAdd, ...rest] = actions
-    const matches = [...rest, ...pages].filter((c) => c.label.toLowerCase().includes(term))
+    const matches = [...rest, ...pages].filter((c) => `${c.label} ${c.hint ?? ''}`.toLowerCase().includes(term))
     const name = (c: Cmd) => c.label.toLowerCase().replace(/^(go to|create) /, '')
     const strong = matches.filter((c) => name(c).startsWith(term) || name(c).split(/\s+/).some((w) => w.startsWith(term)))
     const weak = matches.filter((c) => !strong.includes(c))

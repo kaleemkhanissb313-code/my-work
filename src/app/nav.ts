@@ -4,7 +4,7 @@ import {
   Share2, Sheet, UserCheck,
 } from 'lucide-react'
 
-export interface NavLeaf { id: string; label: string; path: string; icon: LucideIcon; shortcut?: string }
+export interface NavLeaf { id: string; label: string; path: string; icon: LucideIcon; shortcut?: string; desc?: string }
 export interface NavGroup { id: string; label: string; icon: LucideIcon; path?: string; tone?: string; section?: SectionId; children?: NavLeaf[] }
 
 /** Sidebar sections. A group without one continues the previous section. */
@@ -24,48 +24,48 @@ export const NAV: NavGroup[] = [
   { id: 'work', label: 'Work', icon: Briefcase, path: '/work', tone: 'text-work' },
   {
     id: 'pt', label: 'Projects & Tasks', icon: FolderKanban, children: [
-      { id: 'projects', label: 'Projects', path: '/projects', icon: FolderKanban },
-      { id: 'tasks', label: 'Tasks', path: '/tasks', icon: CheckSquare },
+      { id: 'projects', label: 'Projects', desc: 'Plan work, track progress and deadlines', path: '/projects', icon: FolderKanban },
+      { id: 'tasks', label: 'Tasks', desc: 'Everything you need to do, in one board', path: '/tasks', icon: CheckSquare },
     ],
   },
   {
     id: 'ct', label: 'Calendar & Timelines', icon: CalendarDays, children: [
-      { id: 'calendar', label: 'Calendar', path: '/calendar', icon: CalendarDays },
-      { id: 'timelines', label: 'Timelines', path: '/timelines', icon: GanttChart },
+      { id: 'calendar', label: 'Calendar', desc: 'Events, reminders and recurring dates', path: '/calendar', icon: CalendarDays },
+      { id: 'timelines', label: 'Timelines', desc: 'Gantt view of projects over time', path: '/timelines', icon: GanttChart },
     ],
   },
   {
     id: 'dn', label: 'Docs, Sheets & Notes', icon: FileText, section: 'workspace', children: [
-      { id: 'documents', label: 'Documents', path: '/documents', icon: FileText },
-      { id: 'notes', label: 'Notes', path: '/notes', icon: NotebookPen },
-      { id: 'sheets', label: 'Spreadsheets', path: '/sheets', icon: Sheet },
-      { id: 'templates', label: 'Templates', path: '/templates', icon: LayoutTemplate },
+      { id: 'documents', label: 'Documents', desc: 'Rich documents with folders and templates', path: '/documents', icon: FileText },
+      { id: 'notes', label: 'Notes', desc: 'Quick notes, searchable and synced', path: '/notes', icon: NotebookPen },
+      { id: 'sheets', label: 'Spreadsheets', desc: 'Grids with formulas, totals and CSV', path: '/sheets', icon: Sheet },
+      { id: 'templates', label: 'Templates', desc: 'Reusable starting points for documents', path: '/templates', icon: LayoutTemplate },
     ],
   },
   {
     id: 'ml', label: 'Media & Links', icon: Image, children: [
-      { id: 'media', label: 'Media Library', path: '/media', icon: Image },
-      { id: 'studio', label: 'Image Studio', path: '/studio', icon: ImagePlus },
-      { id: 'links', label: 'Links & Bookmarks', path: '/links', icon: Link2 },
+      { id: 'media', label: 'Media Library', desc: 'Images, video and files kept privately', path: '/media', icon: Image },
+      { id: 'studio', label: 'Image Studio', desc: 'Crop, adjust and export images', path: '/studio', icon: ImagePlus },
+      { id: 'links', label: 'Links & Bookmarks', desc: 'Saved links with categories', path: '/links', icon: Link2 },
     ],
   },
   {
     id: 'tools', label: 'Tools & Calculations', icon: Calculator, section: 'tools', children: [
-      { id: 'time', label: 'Time Tools', path: '/time', icon: Timer },
-      { id: 'calculator', label: 'Calculator', path: '/calculator', icon: Calculator },
-      { id: 'numbers', label: 'Number Tools', path: '/numbers', icon: Hash },
-      { id: 'colors', label: 'Colors', path: '/colors', icon: Palette },
-      { id: 'text', label: 'Alphabet & Text', path: '/text', icon: Type },
+      { id: 'time', label: 'Time Tools', desc: 'Timers, Pomodoro and time tracking', path: '/time', icon: Timer },
+      { id: 'calculator', label: 'Calculator', desc: 'Scientific, finance and unit conversion', path: '/calculator', icon: Calculator },
+      { id: 'numbers', label: 'Number Tools', desc: 'Numbers in words, bases, stats and formats', path: '/numbers', icon: Hash },
+      { id: 'colors', label: 'Colors', desc: 'Pick, convert, gradients, palettes, contrast', path: '/colors', icon: Palette },
+      { id: 'text', label: 'Alphabet & Text', desc: 'Case, sort, clean, compare and count text', path: '/text', icon: Type },
     ],
   },
   { id: 'security', label: 'Security Center', icon: ShieldCheck, path: '/security', tone: 'text-secure', section: 'system' },
   { id: 'vault', label: 'Private Vault', icon: Lock, path: '/vault', tone: 'text-secure' },
   {
     id: 'settings-group', label: 'Settings', icon: Settings, children: [
-      { id: 'settings', label: 'Settings', path: '/settings', icon: Settings },
-      { id: 'privacy', label: 'Privacy & Sharing', path: '/privacy', icon: Share2 },
-      { id: 'access', label: 'Access Control', path: '/access', icon: UserCheck },
-      { id: 'trash', label: 'Trash', path: '/trash', icon: Trash2 },
+      { id: 'settings', label: 'Settings', desc: 'Appearance, modules, data and integrations', path: '/settings', icon: Settings },
+      { id: 'privacy', label: 'Privacy & Sharing', desc: 'Who can see what you shared', path: '/privacy', icon: Share2 },
+      { id: 'access', label: 'Access Control', desc: 'Roles and per-feature permissions', path: '/access', icon: UserCheck },
+      { id: 'trash', label: 'Trash', desc: 'Restore anything deleted in the last 30 days', path: '/trash', icon: Trash2 },
     ],
   },
 ]
