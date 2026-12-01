@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
-  AlertTriangle, Bell, BellRing, CalendarDays, CalendarPlus, Check, CheckCheck, CheckSquare, Clock, FileText, FolderPlus, Lock, Menu, Monitor, Moon, NotebookPen, Plus, Receipt,
+  AlertTriangle, Bell, BellRing, CalendarDays, CalendarPlus, Check, CheckCheck, CheckSquare, Clock, FileText, FolderPlus, Lock, Menu, Monitor, Moon, NotebookPen, Plus,
   Search, Sheet, ShoppingCart, Sun, Timer, Upload, User, Wand2, Zap,
 } from 'lucide-react'
 import { HeaderPopover, PopoverHeading, PopoverItem } from './Popover'
@@ -90,7 +90,7 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
 }
 
 const QUICK_LINKS: [string, string, typeof Zap][] = [
-  ['/home/groceries', 'Grocery list', ShoppingCart], ['/finance/expenses', 'Log an expense', Receipt], ['/life/habits', 'Check in habits', Check],
+  ['/home/groceries', 'Grocery list', ShoppingCart], ['/life/habits', 'Check in habits', Check],
   ['/life/journal', 'Write in journal', NotebookPen], ['/calculator', 'Calculator', Clock], ['/media', 'Upload media', Upload],
 ]
 

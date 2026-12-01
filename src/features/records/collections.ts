@@ -231,7 +231,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   }),
   /* ---------------- Finance ---------------- */
   expenses: def({
-    key: 'expenses', label: 'Expenses', singular: 'Expense', area: 'personal', path: '/finance/expenses', titleLabel: 'Description',
+    key: 'expenses', label: 'Expenses', singular: 'Expense', area: 'personal', path: '/work/expenses', titleLabel: 'Description',
     core: { due: 'Date', amount: 'Amount', category: ['Food', 'Groceries', 'Transport', 'Housing', 'Utilities', 'Health', 'Entertainment', 'Shopping', 'Education', 'Travel', 'Business', 'Other'] },
     fields: [
       { key: 'payee', label: 'Payee', type: 'text', list: true },
@@ -242,13 +242,13 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     emptyHint: 'Record expenses; choose Home, Work or Personal to keep them separated.',
   }),
   income: def({
-    key: 'income', label: 'Income', singular: 'Income', area: 'personal', path: '/finance/income', titleLabel: 'Source',
+    key: 'income', label: 'Income', singular: 'Income', area: 'personal', path: '/work/expenses', titleLabel: 'Source',
     core: { due: 'Date', amount: 'Amount', category: ['Salary', 'Freelance', 'Business', 'Investment', 'Gift', 'Refund', 'Other'] },
     fields: [{ key: 'notes', label: 'Notes', type: 'textarea' }],
     emptyHint: 'Track income to see your monthly net.',
   }),
   budgets: def({
-    key: 'budgets', label: 'Budgets', singular: 'Budget', area: 'personal', path: '/finance/budgets', titleLabel: 'Budget name',
+    key: 'budgets', label: 'Budgets', singular: 'Budget', area: 'personal', path: '/work/expenses', titleLabel: 'Budget name',
     core: { amount: 'Monthly limit', category: ['Food', 'Groceries', 'Transport', 'Housing', 'Utilities', 'Health', 'Entertainment', 'Shopping', 'Education', 'Travel', 'Business', 'Other'] },
     fields: [],
     emptyHint: 'Set a monthly limit per category; spending is compared against it.',

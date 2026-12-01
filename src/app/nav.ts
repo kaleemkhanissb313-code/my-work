@@ -1,6 +1,6 @@
 import {
-  Banknote, BarChart3, Briefcase, Calculator, CalendarDays, CheckSquare, FileText, FolderKanban, GanttChart, Hash, Heart, Home,
-  Image, ImagePlus, LayoutDashboard, Link2, Lock, NotebookPen, Palette, Settings, ShieldCheck, Timer, Trash2, Type, LayoutTemplate, PieChart, type LucideIcon,
+  Briefcase, Calculator, CalendarDays, CheckSquare, FileText, FolderKanban, GanttChart, Hash, Heart, Home,
+  Image, ImagePlus, LayoutDashboard, Link2, Lock, NotebookPen, Palette, Settings, ShieldCheck, Timer, Trash2, Type, LayoutTemplate, type LucideIcon,
   Share2, Sheet, UserCheck,
 } from 'lucide-react'
 
@@ -49,13 +49,6 @@ export const NAV: NavGroup[] = [
       { id: 'text', label: 'Alphabet & Text', path: '/text', icon: Type },
     ],
   },
-  {
-    id: 'gr', label: 'Graphs & Reports', icon: BarChart3, children: [
-      { id: 'graphs', label: 'Graphs & Data', path: '/graphs', icon: BarChart3 },
-      { id: 'reports', label: 'Reports', path: '/reports', icon: PieChart },
-    ],
-  },
-  { id: 'finance', label: 'Finance & Expenses', icon: Banknote, path: '/finance' },
   { id: 'security', label: 'Security Center', icon: ShieldCheck, path: '/security', tone: 'text-secure' },
   { id: 'vault', label: 'Private Vault', icon: Lock, path: '/vault', tone: 'text-secure' },
   {

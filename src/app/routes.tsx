@@ -27,9 +27,6 @@ const CalculatorPage = p(() => import('@/pages/tools/CalculatorPage'), 'Calculat
 const NumbersPage = p(() => import('@/pages/tools/NumbersPage'), 'NumbersPage')
 const ColorsPage = p(() => import('@/pages/tools/ColorsPage'), 'ColorsPage')
 const TextPage = p(() => import('@/pages/tools/TextPage'), 'TextPage')
-const GraphsPage = p(() => import('@/pages/graphs/GraphsPage'), 'GraphsPage')
-const ReportsPage = p(() => import('@/pages/graphs/ReportsPage'), 'ReportsPage')
-const FinancePage = p(() => import('@/pages/finance/FinancePage'), 'FinancePage')
 const SecurityPage = p(() => import('@/pages/security/SecurityPage'), 'SecurityPage')
 const VaultPage = p(() => import('@/pages/security/VaultPage'), 'VaultPage')
 const TrashPage = p(() => import('@/pages/TrashPage'), 'TrashPage')
@@ -73,9 +70,6 @@ export const router = createBrowserRouter([
       { path: 'numbers', element: <NumbersPage /> },
       { path: 'colors', element: <ColorsPage /> },
       { path: 'text', element: <TextPage /> },
-      { path: 'graphs', element: <GraphsPage /> },
-      { path: 'reports', element: <ReportsPage /> },
-      { path: 'finance/:tab?', element: <FinancePage /> },
       { path: 'security', element: <SecurityPage /> },
       { path: 'vault', element: <VaultPage /> },
       { path: 'trash', element: <TrashPage /> },

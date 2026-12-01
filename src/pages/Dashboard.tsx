@@ -307,7 +307,7 @@ function QuickWidget() {
   const nav = useNavigate()
   const items: [string, typeof Zap, () => void][] = [
     ['New task', CheckSquare, () => void quick.task(nav)], ['New document', FileText, () => void quick.doc(nav)], ['New event', CalendarDays, () => void quick.event(nav)],
-    ['Log expense', Banknote, () => nav('/finance/expenses')], ['Grocery list', Home, () => nav('/home/groceries')], ['Journal', Heart, () => nav('/life/journal')],
+    ['Grocery list', Home, () => nav('/home/groceries')], ['Journal', Heart, () => nav('/life/journal')],
   ]
   return (
     <Card><CardTitle icon={Zap}>Quick actions</CardTitle>
@@ -518,7 +518,6 @@ const FIRST_WIDGETS = 6
 const SHORTCUTS: [string, string, typeof FileText, string][] = [
   ['/tasks', 'Tasks', CheckSquare, 'accent'], ['/documents', 'Docs', FileText, 'work'], ['/sheets', 'Sheets', Sheet, 'ok'],
   ['/notes', 'Notes', NotebookPen, 'life'], ['/calendar', 'Calendar', CalendarDays, 'home'], ['/links', 'Links', Link2, 'accent2'],
-  ['/finance', 'Finance', Banknote, 'secure'],
 ]
 
 /** Category colour for each dashboard card (a theme token name; works in light and dark). */
