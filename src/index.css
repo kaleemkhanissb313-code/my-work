@@ -59,6 +59,28 @@
 .dark[data-accent='violet'] { --accent: 157 115 255; --accent2: 96 150 255; }
 .dark[data-accent='sunset'] { --accent: 251 146 60; --accent2: 244 114 182; }
 .dark[data-accent='gold']   { --accent: 251 191 36; --accent2: 245 158 11; }
+/* Midnight purple: premium dark dashboard — near-black surfaces, electric purple accent.
+   --btn-from/--btn-to stay the deeper violet so white button text keeps WCAG AA (6.5:1);
+   the brighter --accent is for text, rings and borders on dark, where it reads 5.1:1. */
+:root[data-accent='midnight'] { --accent: 124 58 237; --accent2: 109 40 217; --btn-from: 109 40 217; --btn-to: 124 58 237; }
+.dark[data-accent='midnight'] {
+  --bg: 7 7 10;
+  --surface: 14 14 20;
+  --raised: 23 23 32;
+  --line: 42 36 60;
+  --fg: 237 237 246;
+  --muted: 150 150 170;
+  --accent: 168 85 247;
+  --accent2: 192 132 252;
+  --on-accent: 8 8 12;
+  --btn-from: 124 58 237;
+  --btn-to: 109 40 217;
+  --home: 168 85 247;
+  --work: 168 85 247;
+  --life: 168 85 247;
+  --secure: 168 85 247;
+  --shadow: 0 0 0;
+}
 
 @layer base {
   html, body, #root { height: 100%; }

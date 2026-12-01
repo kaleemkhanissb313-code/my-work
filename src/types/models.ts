@@ -200,7 +200,7 @@ export interface RunningTimer {
   createdAt: number
 }
 
-export type AccentName = 'teal' | 'violet' | 'sunset' | 'gold' | 'forest' | 'custom'
+export type AccentName = 'teal' | 'violet' | 'sunset' | 'gold' | 'forest' | 'midnight' | 'custom'
 
 export interface Settings {
   theme: 'dark' | 'light' | 'system'

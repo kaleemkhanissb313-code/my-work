@@ -56,6 +56,7 @@ export const ACCENTS: { id: Exclude<Settings['accent'], 'custom'>; label: string
   { id: 'sunset', label: 'Sunset', swatch: ['#c2410c', '#be185d'] },
   { id: 'gold', label: 'Gold', swatch: ['#b45309', '#a16207'] },
   { id: 'forest', label: 'Forest & gold', swatch: ['#0e6245', '#d4af37'] },
+  { id: 'midnight', label: 'Midnight purple', swatch: ['#6d28d9', '#7c3aed'] },
 ]
 
 /** Apply theme + accent to <html>. Used before first paint and whenever settings change. */
