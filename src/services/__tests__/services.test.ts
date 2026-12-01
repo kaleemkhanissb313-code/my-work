@@ -5,7 +5,7 @@ import { docsRepo, recordsRepo, tasksRepo } from '../repo'
 import { backoffMs, checkPin, getAttempts, hasPin, lockApp, lockState, MAX_FREE_ATTEMPTS, removePin, setPin, unlockApp, validatePin } from '../security'
 import { addVaultItem, createVault, listVaultItems, lockVault, unlockVault, vaultState } from '../vault'
 import { exportBackup, importBackup } from '../backup'
-import { getSettings, mergeSettings, updateSettings } from '../settings'
+import { DEFAULT_SETTINGS, getSettings, mergeSettings, updateSettings } from '../settings'
 import { searchAll } from '../search'
 import { hashSecret, verifySecret, encryptJSON, decryptJSON, deriveAesKey, randomBytes } from '@/lib/crypto'
 
@@ -56,7 +56,8 @@ describe('repository persistence', () => {
 
 describe('settings', () => {
   it('merges defaults and persists updates', async () => {
-    expect((await getSettings()).theme).toBe('light')
+    // Assert the merge, not a particular palette: the default theme is a product decision that moves.
+    expect((await getSettings()).theme).toBe(DEFAULT_SETTINGS.theme)
     await updateSettings({ theme: 'light', currency: 'PKR' })
     const s = await getSettings()
     expect(s.theme).toBe('light'); expect(s.currency).toBe('PKR'); expect(s.pomodoro.workMin).toBe(25)

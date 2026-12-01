@@ -161,7 +161,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
     refs.current[n]?.focus()
   }
   return (
-    <div ref={list} role="tablist" aria-label={label} className="relative mb-4 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-surface/60 p-1">
+    <div ref={list} role="tablist" aria-label={label} className="glass relative mb-4 flex gap-1 overflow-x-auto rounded-2xl p-1">
       {tabs.map((t, i) => (
         <button key={t.id} ref={(el) => { refs.current[i] = el }} role="tab" type="button" aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1}
           onKeyDown={(e) => onKey(e, i)} onClick={() => onChange(t.id)}

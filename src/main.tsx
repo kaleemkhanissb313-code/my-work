@@ -8,13 +8,13 @@ import { initAccess } from './services/access'
 import { initDevices } from './services/devices'
 import { initMfa } from './services/mfa'
 import { startAutoSync } from './services/autoSync'
-import { applyAppearance, applyWhiteThemeOnce, getSettings } from './services/settings'
+import { applyAppearance, applyMidnightThemeOnce, getSettings } from './services/settings'
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource-variable/plus-jakarta-sans/wght.css'
 import './index.css'
 
 // Apply the saved theme and accent before first paint to avoid a flash.
-void applyWhiteThemeOnce().then(getSettings).then(applyAppearance)
+void applyMidnightThemeOnce().then(getSettings).then(applyAppearance)
 void initLock()
 initAuth()
 initAccess()

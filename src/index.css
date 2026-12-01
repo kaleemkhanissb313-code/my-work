@@ -111,9 +111,14 @@
 }
 
 @layer components {
+  /* Liquid glass: translucent, blurred and slightly saturated, with a lit top edge. Used for the
+     sidebar, header, bottom bar, popovers and sheets so the chrome reads as one material. */
   .glass {
-    @apply bg-surface/80 backdrop-blur-xl border border-line/70;
-    box-shadow: 0 1px 2px rgb(var(--shadow) / 0.05);
+    @apply border border-line/70;
+    background-color: rgb(var(--surface) / 0.62);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(var(--shadow) / 0.05);
   }
   .card {
     @apply rounded-2xl border border-line/60 bg-surface transition-[box-shadow,border-color] duration-200;
@@ -239,7 +244,6 @@
 .dash-tile:hover { border-color: rgb(var(--accent) / 0.45); }
 .dash-chip { background: rgb(var(--accent) / 0.10); color: rgb(var(--accent)); }
 .dash-tone > .card h2 > span:first-child { background: rgb(var(--accent) / 0.10); color: rgb(var(--accent)); }
-aside.glass, header.glass { background-color: rgb(var(--surface)); backdrop-filter: none; }
 
 /* Motion: short, soft and purposeful (switched off by the reduced-motion rules below). */
 @keyframes ui-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

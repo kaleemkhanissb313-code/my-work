@@ -25,8 +25,8 @@ export const DASHBOARD_WIDGETS = [
 ] as const
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'light',
-  accent: 'teal',
+  theme: 'dark',
+  accent: 'midnight',
   customAccent: '#0f766e',
   background: { kind: 'default', value: '' },
   reduceMotion: false,
@@ -77,7 +77,8 @@ export function applyAppearance(s: Pick<Settings, 'theme' | 'accent' | 'reduceMo
   } else vars.forEach((v) => root.style.removeProperty(v))
   const bg = s.background
   document.body.style.background = !bg || bg.kind === 'default' || !bg.value ? '' : bg.kind === 'solid' ? bg.value : `${bg.value} fixed`
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b1020' : '#f4f5fa')
+  const chrome = dark ? (s.accent === 'midnight' ? '#07070a' : '#0b1020') : '#f4f5fa'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chrome)
 }
 
 export async function getSettings(): Promise<Settings> {
@@ -96,9 +97,16 @@ export function useSettings(): Settings {
 }
 
 /** One-time switch to the white theme (requested by the owner, 25 Oct 2026). Later changes in Settings are kept. */
-export async function applyWhiteThemeOnce() {
-  const FLAG = 'appearance.white.v1'
+/**
+ * One-time move to the midnight appearance. This supersedes the earlier one-time switch to the white
+ * theme (flag appearance.white.v1), which is why that migration is gone: leaving it in would force
+ * theme:'light' on any device that had not run it yet and quietly undo the new default.
+ *
+ * It runs once per device and then never again, so a later change back to light is respected.
+ */
+export async function applyMidnightThemeOnce() {
+  const FLAG = 'appearance.midnight.v1'
   if ((await db.kv.get(FLAG))?.value) return
-  await updateSettings({ theme: 'light' })
+  await updateSettings({ theme: 'dark', accent: 'midnight' })
   await db.kv.put({ key: FLAG, value: Date.now() })
 }
