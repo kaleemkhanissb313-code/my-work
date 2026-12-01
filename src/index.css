@@ -293,3 +293,119 @@ nav[aria-label='Shortcuts'] li:nth-child(8) { animation-delay: 340ms; }
   .input { min-height: 44px; font-size: 16px; /* prevents iOS zoom on focus */ }
 }
 
+
+/* ===================================================================================================
+   Login scene (Phase 5). Scoped to .login-scene: the green palette is declared on the container, not
+   on :root, so it cannot leak into the dashboard. Everything inside inherits these tokens, which is
+   why the shared Button/Input/Field components come out green here without any per-component styling.
+   =================================================================================================== */
+.login-scene {
+  --accent: 0 255 136;
+  --accent2: 0 204 106;
+  --btn-from: 0 255 136;
+  --btn-to: 0 204 106;
+  --on-accent: 4 10 8;
+  --surface: 10 14 12;
+  --raised: 16 22 19;
+  --line: 0 255 136;
+  --fg: 236 253 245;
+  --muted: 125 150 138;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.03);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
+  color: rgb(var(--fg));
+}
+/* The room behind the glass. */
+.login-room {
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgb(0 255 136 / 0.07) 0%, transparent 60%),
+    radial-gradient(circle at 50% 40%, #1a1f24 0%, #0a0c10 100%);
+}
+.login-scene .input { background-color: rgb(0 0 0 / 0.4); border-color: rgb(0 255 136 / 0.25); color: rgb(var(--fg)); }
+.login-scene .input:focus { border-color: rgb(0 255 136 / 0.8); }
+.login-scene .btn-soft { background-color: rgb(255 255 255 / 0.05); border-color: rgb(255 255 255 / 0.12); color: rgb(var(--fg)); }
+
+/* ---- left panel: lamp, beam, robot ---- */
+.login-left { position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden; min-height: 300px; }
+/* Desktop: the reference composition is 800x450, split 40/60. */
+@media (min-width: 900px) {
+  .login-scene { grid-template-columns: 2fr 3fr; min-height: 450px; }
+  .login-left { border-right: 1px solid rgb(255 255 255 / 0.06); }
+}
+/* Stacked: the panel is shorter, so pull the lamp up and shrink the beam rather than letting the
+   robot collide with the shade. */
+@media (max-width: 899px) {
+  .light-beam { top: 92px; height: 210px; width: 200px; }
+  .robot { bottom: 18px; width: 88px; height: 88px; }
+  .robot-eyes { gap: 15px; margin-bottom: 10px; }
+}
+
+.lamp-cord {
+  width: 4px; height: 52px; border: 0; padding: 0;
+  background: #444; cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.lamp-cord:hover { background: #5a5a5a; }
+.lamp-cord:active { transform: scaleY(0.92); }
+.lamp-cord:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 3px; }
+.lamp-shade {
+  width: 96px; height: 56px; position: relative; z-index: 2;
+  background: linear-gradient(to right, #2a2a2a, #585858, #2a2a2a);
+  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+}
+.lamp-bulb {
+  position: absolute; bottom: -9px; left: 50%; width: 18px; height: 18px; border-radius: 50%;
+  transform: translateX(-50%);
+  background: rgb(var(--accent));
+  box-shadow: 0 0 20px rgb(var(--accent)), 0 0 40px rgb(var(--accent) / 0.7);
+  transition: background-color 0.35s ease, box-shadow 0.35s ease;
+}
+.light-beam {
+  position: absolute; top: 104px; width: 230px; height: 280px; z-index: 1;
+  background: linear-gradient(to bottom, rgb(var(--accent) / 0.38) 0%, rgb(var(--accent) / 0) 100%);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  opacity: 1;
+  transition: opacity 0.5s ease;
+  animation: beamPulse 3s infinite alternate;
+}
+@keyframes beamPulse { 0% { opacity: 0.78; } 100% { opacity: 1; } }
+
+.robot {
+  position: absolute; bottom: 28px; z-index: 3;
+  width: 104px; height: 104px; border-radius: 50%;
+  background: #111; border: 4px solid rgb(var(--accent));
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: inset 0 0 20px rgb(var(--accent) / 0.2);
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.robot-eyes { display: flex; gap: 18px; margin-bottom: 12px; }
+.robot-eye {
+  width: 13px; height: 13px; border-radius: 50%;
+  background: rgb(var(--accent)); box-shadow: 0 0 10px rgb(var(--accent));
+  transition: background-color 0.35s ease, box-shadow 0.35s ease;
+}
+.robot-smile {
+  width: 36px; height: 18px; border-bottom: 4px solid rgb(var(--accent));
+  border-radius: 0 0 36px 36px; box-shadow: 0 4px 10px -2px rgb(var(--accent));
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+/* ---- lights off: the cord kills the bulb, the beam and the robot's glow ---- */
+.login-scene.lights-off .lamp-bulb { background: #333; box-shadow: none; }
+/* The pulse animates opacity, and a running animation outranks a static declaration — so the
+   animation has to stop here, not just be overridden. */
+.login-scene.lights-off .light-beam { animation: none; opacity: 0; }
+.login-scene.lights-off .robot { border-color: #333; box-shadow: none; }
+.login-scene.lights-off .robot-eye { background: #333; box-shadow: none; }
+.login-scene.lights-off .robot-smile { border-bottom-color: #333; box-shadow: none; }
+
+/* The beam pulse is decoration; stop it when the user asks for less motion. */
+@media (prefers-reduced-motion: reduce) { .light-beam { animation: none; } }
+.reduce-motion .light-beam { animation: none; }
