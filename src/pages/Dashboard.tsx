@@ -558,7 +558,7 @@ const WIDGET_TONE: Record<string, string> = {
 function Shortcuts() {
   return (
     <nav aria-label="Shortcuts" className="mb-4">
-      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-8 sm:overflow-visible sm:px-0" style={{ scrollbarWidth: 'none' }}>
+      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-flow-col sm:auto-cols-fr sm:overflow-visible sm:px-0" style={{ scrollbarWidth: 'none' }}>
         {SHORTCUTS.map(([to, label, I, tone]) => (
           <li key={to} className="shrink-0">
             <Link to={to} style={{ '--tone': `var(--${tone})` } as React.CSSProperties} className="card card-hover dash-tile flex h-[76px] w-[76px] flex-col items-center justify-center gap-1.5 text-xs font-medium sm:w-full">
