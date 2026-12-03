@@ -24,6 +24,11 @@ export async function refreshAccess() {
   if (!sb) return
   const session = authState.get().session
   if (!session) { accessState.set({ loading: false, role: null, features: new Set(), ownerConfigured: true, error: null, signedIn: false }); return }
+  // Authorised accounts join the shared workspace on first sign-in. Idempotent: it returns joined:false once the
+  // account is already a member, and grants nothing to an address that is not on the server-side allowlist. Run
+  // before my_access, because membership is what decides which features come back.
+  try { await sb.rpc('join_workspace') } catch { /* older database without the workspace migration: ignore */ }
+
   const { data, error } = await sb.rpc('my_access')
   if (error) {
     accessState.set({ loading: false, role: null, features: new Set(), ownerConfigured: true, signedIn: true,

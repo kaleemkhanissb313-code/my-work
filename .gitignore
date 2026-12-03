@@ -13,3 +13,6 @@ src-tauri/target
 .env.local.bak
 *.env.bak
 exports/
+
+# Authorised-account list: real email addresses, never committed (this repository is public)
+supabase/workspace-allowlist.local.sql
