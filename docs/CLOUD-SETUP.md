@@ -79,6 +79,26 @@ never from the browser. After you sign in (step 6) the app's **Access** page off
 ownership*; it calls `public.claim_ownership()`, which checks your confirmed email against this row.
 Once you are owner, `has_feature()` returns true for every feature, so nothing stays locked.
 
+## 3b. Authorise the accounts that share this workspace
+
+Several accounts can use one workspace (see migration `20261203000001_workspace.sql`). Membership comes
+from `public.workspace_allowlist`, which has **no write policy** — it is editable only here in the SQL
+editor, never from the browser.
+
+Paste the contents of **`supabase/workspace-allowlist.local.sql`**. That file is git-ignored on purpose:
+this repository is public, so real addresses must not be committed to it.
+
+Roles: `owner` may permanently delete shared data; `editor` can view, add, edit and upload but not
+permanently delete; `viewer` is read-only. Each authorised person signs in once and the app calls
+`join_workspace()` for them — nothing else to do. An address that is not on the list is simply not let in.
+
+To remove someone later:
+
+```sql
+delete from public.workspace_allowlist where email = 'someone@example.com';
+delete from public.workspace_members   where user_id = (select id from auth.users where email = 'someone@example.com');
+```
+
 ## 4. Collect the two public values
 
 **Project Settings → API**:
